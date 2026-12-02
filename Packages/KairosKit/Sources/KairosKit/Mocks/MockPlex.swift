@@ -19,6 +19,15 @@ public enum MockData {
     private static let sizes = [PixelSize(width: 4032, height: 3024), PixelSize(width: 3024, height: 4032),
                                 PixelSize(width: 4000, height: 4000), PixelSize(width: 1920, height: 1080)]
 
+    private static let places: [PhotoLocation] = [
+        PhotoLocation(latitude: 38.7223, longitude: -9.1393, place: "Lisbon"),
+        PhotoLocation(latitude: 52.3676, longitude: 4.9041, place: "Amsterdam"),
+        PhotoLocation(latitude: 46.5586, longitude: 7.8358, place: "Lauterbrunnen"),
+        PhotoLocation(latitude: 35.6762, longitude: 139.6503, place: "Tokyo"),
+        PhotoLocation(latitude: 40.7128, longitude: -74.0060, place: "New York"),
+        PhotoLocation(latitude: 64.1466, longitude: -21.9426, place: "Reykjavík"),
+    ]
+
     /// Four years of shots, a few days apart and in bursts, newest first like a server sorts them.
     public static let items: [PhotoItem] = {
         let now = Date(timeIntervalSince1970: 1_764_720_000)
@@ -28,9 +37,15 @@ public enum MockData {
             let isClip = index.isMultiple(of: 11)
             return PhotoItem(id: String(index + 1), kind: isClip ? .clip : .photo, title: "IMG_\(4000 + index)",
                              thumb: nil, takenAt: now.addingTimeInterval(-day * 86_400), pixelSize: size,
-                             duration: isClip ? Double(5 + index % 40) : nil, isFavorite: index.isMultiple(of: 9))
+                             duration: isClip ? Double(5 + index % 40) : nil, isFavorite: index.isMultiple(of: 9),
+                             location: index.isMultiple(of: 5) ? nil : location(near: places[(index / 30) % places.count], index))
         }
     }()
+
+    private static func location(near place: PhotoLocation, _ index: Int) -> PhotoLocation {
+        let jitter = Double((index * 37) % 100 - 50) / 2_000
+        return PhotoLocation(latitude: place.latitude + jitter, longitude: place.longitude - jitter * 1.3, place: place.place)
+    }
 
     public static let albums: [PhotoItem] = ["Summer in Lisbon", "Family", "Hiking", "Food", "Concerts", "Pets"]
         .enumerated().map { index, title in

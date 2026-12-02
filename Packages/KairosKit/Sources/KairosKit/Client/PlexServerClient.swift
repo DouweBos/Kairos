@@ -51,7 +51,8 @@ public struct PlexServerClient: PlexServerClientProtocol {
 
     public func items(in library: PhotoLibrary, start: Int, size: Int) async throws -> PhotoPage {
         let headers = ["X-Plex-Container-Start": String(start), "X-Plex-Container-Size": String(size)]
-        let response = try await get(ItemsContainer.self, path: "library/sections/\(library.id)/all", headers: headers)
+        let response = try await get(ItemsContainer.self, path: "library/sections/\(library.id)/all",
+                                     query: [URLQueryItem(name: "includeGeolocation", value: "1")], headers: headers)
         let container = response.MediaContainer
         let items = (container.Metadata ?? []).compactMap(\.item)
         return PhotoPage(items: items, start: start, totalSize: container.totalSize ?? start + items.count)
@@ -65,7 +66,8 @@ public struct PlexServerClient: PlexServerClientProtocol {
     }
 
     public func children(of album: PhotoItem) async throws -> [PhotoItem] {
-        let response = try await get(ItemsContainer.self, path: "library/metadata/\(album.id)/children")
+        let response = try await get(ItemsContainer.self, path: "library/metadata/\(album.id)/children",
+                                     query: [URLQueryItem(name: "includeGeolocation", value: "1")])
         return (response.MediaContainer.Metadata ?? []).compactMap(\.item)
     }
 
@@ -124,6 +126,21 @@ private struct ItemsContainer: Decodable {
         let Part: [Part]?
     }
 
+    struct GeolocationElement: Decodable {
+        struct Point: Decodable {
+            let latitude: Double
+            let longitude: Double
+        }
+
+        struct Tag: Decodable { let tag: String }
+        let Coordinates: OneOrMany<Point>?
+        let Place: OneOrMany<Tag>?
+
+        var location: PhotoLocation? {
+            Coordinates?.first.map { PhotoLocation(latitude: $0.latitude, longitude: $0.longitude, place: Place?.first?.tag) }
+        }
+    }
+
     struct Metadata: Decodable {
         let ratingKey: String
         let type: String
@@ -135,6 +152,7 @@ private struct ItemsContainer: Decodable {
         let leafCount: Int?
         let childCount: Int?
         let Media: [Media]?
+        let Geolocation: OneOrMany<GeolocationElement>?
 
         var item: PhotoItem? {
             guard let kind = PhotoItem.Kind(rawValue: type == "photoalbum" ? "album" : type) else { return nil }
@@ -147,7 +165,8 @@ private struct ItemsContainer: Decodable {
                              takenAt: originallyAvailableAt.flatMap(Self.dateFormatter.date(from:)),
                              pixelSize: size, duration: duration.map { TimeInterval($0) / 1000 },
                              // Plex rates out of 10; the photo apps treat a full rating as a favorite.
-                             isFavorite: (userRating ?? 0) >= 10, childCount: leafCount ?? childCount)
+                             isFavorite: (userRating ?? 0) >= 10, childCount: leafCount ?? childCount,
+                             location: Geolocation?.first?.location)
         }
 
         private static let dateFormatter: DateFormatter = {
@@ -166,3 +185,19 @@ private struct ItemsContainer: Decodable {
     let MediaContainer: Container
 }
 // swiftlint:enable identifier_name
+
+/// PMS writes some child elements as a single object and others as an array.
+struct OneOrMany<Element: Decodable>: Decodable {
+    let values: [Element]
+
+    var first: Element? { values.first }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let values = try? container.decode([Element].self) {
+            self.values = values
+        } else {
+            values = [try container.decode(Element.self)]
+        }
+    }
+}

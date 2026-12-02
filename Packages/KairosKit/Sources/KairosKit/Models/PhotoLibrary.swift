@@ -33,9 +33,11 @@ public struct PhotoItem: Sendable, Hashable, Identifiable {
     public let isFavorite: Bool
     /// Number of children, for albums.
     public let childCount: Int?
+    public let location: PhotoLocation?
 
     public init(id: String, kind: Kind, title: String, thumb: String?, original: String? = nil, takenAt: Date?,
-                pixelSize: PixelSize? = nil, duration: TimeInterval? = nil, isFavorite: Bool = false, childCount: Int? = nil) {
+                pixelSize: PixelSize? = nil, duration: TimeInterval? = nil, isFavorite: Bool = false, childCount: Int? = nil,
+                location: PhotoLocation? = nil) {
         self.id = id
         self.kind = kind
         self.title = title
@@ -46,12 +48,27 @@ public struct PhotoItem: Sendable, Hashable, Identifiable {
         self.duration = duration
         self.isFavorite = isFavorite
         self.childCount = childCount
+        self.location = location
     }
 
     /// Width over height; square when the server didn't say.
     public var aspectRatio: CGFloat {
         guard let pixelSize, pixelSize.height > 0 else { return 1 }
         return CGFloat(pixelSize.width) / CGFloat(pixelSize.height)
+    }
+}
+
+/// Where a photo was taken, from its EXIF GPS as the server read it.
+public struct PhotoLocation: Sendable, Hashable {
+    public let latitude: Double
+    public let longitude: Double
+    /// The server's place name, e.g. a city, when it resolved one.
+    public let place: String?
+
+    public init(latitude: Double, longitude: Double, place: String? = nil) {
+        self.latitude = latitude
+        self.longitude = longitude
+        self.place = place
     }
 }
 

@@ -65,7 +65,9 @@ struct PlexClientTests {
         transport.responses["/library/sections/3/all"] = (200, """
         {"MediaContainer": {"totalSize": 3, "Metadata": [
           {"ratingKey": "10", "type": "photo", "title": "Beach", "thumb": "/library/metadata/10/thumb/1",
-           "originallyAvailableAt": "2024-07-01"},
+           "originallyAvailableAt": "2024-07-01", "userRating": 10,
+           "Media": [{"width": 4032, "height": 3024, "Part": [{"key": "/library/parts/10/file.jpg"}]}],
+           "Geolocation": [{"Coordinates": {"latitude": 38.72, "longitude": -9.14}, "Place": [{"tag": "Lisbon"}]}]},
           {"ratingKey": "11", "type": "photoalbum", "title": "Trip"}]}}
         """)
         let client = PlexServerClient(server: MockData.server, connection: MockData.server.connections[0], client: info,
@@ -76,6 +78,10 @@ struct PlexClientTests {
         let page = try await client.items(in: libraries[0], start: 0, size: 2)
         #expect(page.items.map(\.kind) == [.photo, .album])
         #expect(page.hasMore)
+        #expect(page.items[0].location == PhotoLocation(latitude: 38.72, longitude: -9.14, place: "Lisbon"))
+        #expect(page.items[0].isFavorite)
+        #expect(page.items[0].aspectRatio > 1)
+        #expect(page.items[0].original == "/library/parts/10/file.jpg")
         #expect(transport.requests.last?.value(forHTTPHeaderField: "X-Plex-Container-Size") == "2")
         #expect(client.thumbnailURL(for: page.items[0], size: 300)?.path == "/photo/:/transcode")
     }
