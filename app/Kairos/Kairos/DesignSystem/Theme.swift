@@ -19,6 +19,10 @@ enum Theme {
     static let warning = Color(.warning)
     static let danger = Color(.danger)
     static let info = Color(.info)
+    /// Behind a photo in the viewer: black in both appearances, like a lightbox.
+    static let viewerBackground = Color(.viewerBackground)
+    static let onPhoto = Color.white
+    static let photoScrim = LinearGradient(colors: [.clear, viewerBackground.opacity(0.65)], startPoint: .center, endPoint: .bottom)
 
     static let selectionFill = accent.opacity(0.16)
     static let subtleFill = textSecondary.opacity(0.12)
@@ -46,6 +50,8 @@ enum Theme {
 extension Font {
     static let statValue = Font.system(size: 30, weight: .medium, design: .rounded)
     static let pageTitle = Font.system(size: 22, weight: .semibold, design: .rounded)
+    static let heroTitle = Font.system(size: 34, weight: .bold, design: .rounded)
+    static let cardTitle = Font.system(size: 20, weight: .semibold, design: .rounded)
     static let rowTitle = Font.system(size: 13, weight: .medium)
     static let sectionLabel = Font.system(size: 12, weight: .semibold)
     static let monoCaption = Font.system(size: 12, weight: .regular, design: .monospaced)
