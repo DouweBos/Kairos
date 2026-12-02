@@ -1,0 +1,52 @@
+{
+  "setup": {
+    "copy": [
+      {
+        "path": ".claude",
+        "exclude": [
+          "worktrees/**",
+          "projects/**/worktrees/**",
+          "scheduled_tasks.lock"
+        ]
+      }
+    ],
+    "symlink": [],
+    "commands": []
+  },
+  "terminals": [
+    {
+      "name": "Shell",
+      "dir": "."
+    }
+  ],
+  "run": [
+    {
+      "title": "Build & Run",
+      "command": "xcodebuild -project Kairos.xcodeproj -scheme Kairos -derivedDataPath build -destination 'platform=macOS,arch=arm64' build && open -n build/Build/Products/Debug/Kairos.app",
+      "cwd": "app/Kairos",
+      "restartOnRerun": true
+    },
+    {
+      "title": "Unit Tests",
+      "command": "xcodebuild -project Kairos.xcodeproj -scheme Kairos -derivedDataPath build -destination 'platform=macOS,arch=arm64' test -only-testing:KairosTests",
+      "cwd": "app/Kairos",
+      "restartOnRerun": true
+    },
+    {
+      "title": "Build iOS",
+      "command": "xcodebuild -project Kairos.xcodeproj -scheme Kairos -derivedDataPath build -destination 'generic/platform=iOS Simulator' build",
+      "cwd": "app/Kairos",
+      "restartOnRerun": true
+    }
+  ],
+  "workspace_env": [],
+  "platforms": [],
+  "tools": {
+    "disabled": []
+  },
+  "agent_prompt": "Kairos is a native SwiftUI app for macOS and iOS (one multiplatform target, no web runtime); build and test with xcodebuild from app/Kairos using the worktree-local -derivedDataPath build, and KairosKit with swift build && swift test from the root. Use -KairosMockServer YES to run without a Plex account, and never upload to or delete from a real Plex server or photo library while testing.",
+  "protected_branches": [
+    "main",
+    "master"
+  ]
+}
