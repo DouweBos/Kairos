@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A41B06062F90000000C0FFEE /* KairosKit in Frameworks */ = {isa = PBXBuildFile; productRef = A41B06052F90000000C0FFEE /* KairosKit */; };
+		A41B06032F90000000C0FFEE /* Sparkle in Frameworks */ = {isa = PBXBuildFile; platformFilters = (macos, ); productRef = A41B06022F90000000C0FFEE /* Sparkle */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -69,6 +70,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A41B06032F90000000C0FFEE /* Sparkle in Frameworks */,
 				A41B06062F90000000C0FFEE /* KairosKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -130,6 +132,7 @@
 			);
 			name = Kairos;
 			packageProductDependencies = (
+				A41B06022F90000000C0FFEE /* Sparkle */,
 				A41B06052F90000000C0FFEE /* KairosKit */,
 			);
 			productName = Kairos;
@@ -215,6 +218,7 @@
 			mainGroup = A41B05842F6D84D200DE8FDD;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				A41B06012F90000000C0FFEE /* XCRemoteSwiftPackageReference "Sparkle" */,
 				A41B06042F90000000C0FFEE /* XCLocalSwiftPackageReference "../../Packages/KairosKit" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -635,7 +639,23 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		A41B06012F90000000C0FFEE /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.10.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
+		A41B06022F90000000C0FFEE /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A41B06012F90000000C0FFEE /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
 		A41B06052F90000000C0FFEE /* KairosKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = KairosKit;

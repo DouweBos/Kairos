@@ -14,6 +14,9 @@ struct SettingsView: View {
                     ForEach(AppAppearance.allCases) { Text($0.title).tag($0.rawValue) }
                 }
             }
+            #if os(macOS)
+            UpdatesSection()
+            #endif
             Section("Account") {
                 Button("Sign Out", role: .destructive, action: session.signOut)
                     .disabled(session.phase == .signedOut)
@@ -27,5 +30,9 @@ struct SettingsView: View {
 }
 
 #Preview {
-    SettingsView().environment(AppSession.mock())
+    SettingsView()
+        .environment(AppSession.mock())
+    #if os(macOS)
+        .environment(AppUpdater())
+    #endif
 }
