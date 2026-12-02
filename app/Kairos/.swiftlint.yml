@@ -1,5 +1,6 @@
 excluded:
   - ${PWD}/Kairos.xcodeproj
+  - ${PWD}/build
 
 disabled_rules:
   - todo
