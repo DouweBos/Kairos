@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A41B06062F90000000C0FFEE /* KairosKit in Frameworks */ = {isa = PBXBuildFile; productRef = A41B06052F90000000C0FFEE /* KairosKit */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		A41B059D2F6D84D200DE8FDD /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -65,6 +69,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A41B06062F90000000C0FFEE /* KairosKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -125,6 +130,7 @@
 			);
 			name = Kairos;
 			packageProductDependencies = (
+				A41B06052F90000000C0FFEE /* KairosKit */,
 			);
 			productName = Kairos;
 			productReference = A41B058D2F6D84D200DE8FDD /* Kairos.app */;
@@ -208,6 +214,9 @@
 			);
 			mainGroup = A41B05842F6D84D200DE8FDD;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A41B06042F90000000C0FFEE /* XCLocalSwiftPackageReference "../../Packages/KairosKit" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A41B058E2F6D84D200DE8FDD /* Products */;
 			projectDirPath = "";
@@ -618,6 +627,20 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A41B06042F90000000C0FFEE /* XCLocalSwiftPackageReference "../../Packages/KairosKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../Packages/KairosKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A41B06052F90000000C0FFEE /* KairosKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KairosKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A41B05852F6D84D200DE8FDD /* Project object */;
 }
