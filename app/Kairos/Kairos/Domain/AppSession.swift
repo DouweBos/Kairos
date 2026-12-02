@@ -21,6 +21,8 @@ final class AppSession {
     private(set) var phase: Phase = .signedOut
     private(set) var errorMessage: String?
     private(set) var library: LibraryViewModel?
+    private(set) var albums: AlbumsViewModel?
+    let viewer = PhotoViewerModel()
     private(set) var sync: SyncViewModel?
     var selectedTab: AppTab = LaunchOptions.tab ?? .library
 
@@ -56,17 +58,20 @@ final class AppSession {
     }
 
     static func mock() -> AppSession {
+        let destination = MockCameraUploadDestination()
+        destination.delay = .milliseconds(250)
         let session = AppSession(accountService: MockPlexAccountService(), connect: { _ in MockPlexServerClient() },
-                                 localLibrary: MockLocalPhotoLibrary(), destination: { _ in MockCameraUploadDestination() })
+                                 localLibrary: MockLocalPhotoLibrary(), destination: { _ in destination })
         session.isMock = true
         return session
     }
 
     @ObservationIgnored private var isMock = false
+    @ObservationIgnored private var mockToken: String? = LaunchOptions.startsSignedOut ? nil : "mock-token"
 
     private var token: String? {
-        get { isMock ? "mock-token" : KeychainStore.string(for: StoreKey.token) }
-        set { if !isMock { KeychainStore.set(newValue, for: StoreKey.token) } }
+        get { isMock ? mockToken : KeychainStore.string(for: StoreKey.token) }
+        set { if isMock { mockToken = newValue } else { KeychainStore.set(newValue, for: StoreKey.token) } }
     }
 
     /// Restores the last session, then runs `-KairosAction` once ready.
@@ -109,9 +114,15 @@ final class AppSession {
             let client = try await connect(server)
             UserDefaults.standard.set(server.id, forKey: StoreKey.serverID)
             library = LibraryViewModel(client: client)
+            albums = AlbumsViewModel(client: client)
+            if let scale = LaunchOptions.scale { library?.setScale(scale) }
             sync = SyncViewModel(serverID: server.id, localLibrary: localLibrary, destination: destination(server))
             phase = .ready
+            await sync?.refresh()
             await library?.refresh()
+            if let index = LaunchOptions.openPhotoIndex, let library, library.items.indices.contains(index) {
+                viewer.present(library.items[index], in: library.items, client: client)
+            }
         } catch {
             fail(error)
         }
@@ -120,7 +131,9 @@ final class AppSession {
     func signOut() {
         token = nil
         UserDefaults.standard.removeObject(forKey: StoreKey.serverID)
+        viewer.dismiss()
         library = nil
+        albums = nil
         sync = nil
         phase = .signedOut
     }
@@ -132,6 +145,8 @@ final class AppSession {
     func handle(_ action: KairosAction) async {
         switch action {
         case .refreshLibrary: await library?.refresh()
+        case .zoomIn: library?.zoomIn()
+        case .zoomOut: library?.zoomOut()
         case .syncNow:
             selectedTab = .sync
             await sync?.syncNow()

@@ -9,7 +9,6 @@ enum KairosPreferences {
     nonisolated enum Key {
         static let appearance = "appearance"
         static let receivesBetaUpdates = "receivesBetaUpdates"
-        static let syncOnCellular = "syncOnCellular"
         static let syncVideos = "syncVideos"
     }
 

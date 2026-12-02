@@ -3,6 +3,7 @@
 //
 // Camera upload: what's new in the camera roll, and sending it to the server.
 
+import CoreGraphics
 import Foundation
 import KairosKit
 import Observation
@@ -40,6 +41,16 @@ final class SyncViewModel {
     }
 
     var canUpload: Bool { destination != nil }
+
+    /// Share of the camera roll already on the server.
+    var backedUpFraction: Double {
+        let total = uploadedCount + pending.count
+        return total == 0 ? 1 : Double(uploadedCount) / Double(total)
+    }
+
+    func thumbnail(for asset: LocalAsset) async -> CGImage? {
+        await localLibrary.thumbnail(for: asset, size: 200)
+    }
 
     func requestAccess() async {
         isAuthorized = await localLibrary.requestAuthorization()

@@ -1,7 +1,7 @@
 // Views/Library/LibraryView.swift
 // Kairos
 //
-// The selected photo library as a grid of thumbnails.
+// The timeline at the chosen scale, with the Years · Months · All Photos switch floating over it.
 
 import KairosKit
 import SwiftUI
@@ -9,55 +9,60 @@ import SwiftUI
 struct LibraryView: View {
     @Environment(LibraryViewModel.self) private var viewModel
 
-    private let columns = [GridItem(.adaptive(minimum: 110), spacing: 2)]
-
     var body: some View {
-        VStack(spacing: Theme.Spacing.md) {
-            if let error = viewModel.errorMessage {
-                Banner(symbol: "exclamationmark.triangle.fill", message: error, tone: .negative,
-                       onDismiss: viewModel.dismissError)
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Theme.background)
+            .overlay(alignment: .top) {
+                if let error = viewModel.errorMessage {
+                    Banner(symbol: "exclamationmark.triangle.fill", message: error, tone: .negative,
+                           onDismiss: viewModel.dismissError)
+                        .padding(Theme.Spacing.md)
+                }
             }
-            grid.panel()
-        }
-        .padding(Theme.Spacing.lg)
-        .background(Theme.background)
-        .navigationTitle(viewModel.selectedLibrary?.title ?? viewModel.serverName)
-        .toolbar {
-            ToolbarItem {
-                Menu {
-                    ForEach(viewModel.libraries) { library in
-                        Button(library.title) { Task { await viewModel.select(library) } }
+            .overlay(alignment: .bottom) {
+                if !viewModel.items.isEmpty {
+                    ScalePicker(options: LibraryViewModel.Scale.allCases.map { ($0, $0.title) },
+                                selection: Binding(get: { viewModel.scale }, set: viewModel.setScale))
+                        .padding(.bottom, Theme.Spacing.lg)
+                }
+            }
+            .animation(.snappy(duration: 0.3), value: viewModel.scale)
+            .navigationTitle(viewModel.selectedLibrary?.title ?? "Library")
+            .toolbar {
+                ToolbarItem {
+                    Menu {
+                        Picker("Library", selection: Binding(get: { viewModel.selectedLibrary },
+                                                             set: { library in Task { if let library { await viewModel.select(library) } } })) {
+                            ForEach(viewModel.libraries) { Text($0.title).tag(Optional($0)) }
+                        }
+                    } label: {
+                        Label("Library", systemImage: "photo.stack")
                     }
-                } label: {
-                    Label("Library", systemImage: "photo.stack")
+                    .disabled(viewModel.libraries.count < 2)
                 }
-                .disabled(viewModel.libraries.count < 2)
-            }
-            ToolbarItem {
-                Button { Task { await viewModel.refresh() } } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
+                ToolbarItem {
+                    Button { Task { await viewModel.refresh() } } label: {
+                        Label("Refresh", systemImage: "arrow.clockwise")
+                    }
                 }
             }
-        }
     }
 
     @ViewBuilder
-    private var grid: some View {
+    private var content: some View {
         if viewModel.items.isEmpty {
             if viewModel.isLoading {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                ProgressView()
             } else {
                 EmptyStateView(systemImage: "photo.on.rectangle", title: "No Photos",
                                subtitle: viewModel.libraries.isEmpty ? "This server has no photo libraries." : "This library is empty.")
             }
         } else {
-            ScrollView {
-                LazyVGrid(columns: columns, spacing: 2) {
-                    ForEach(viewModel.items) { item in
-                        PhotoTile(item: item, url: viewModel.thumbnailURL(for: item))
-                            .task { await viewModel.loadMoreIfNeeded(after: item) }
-                    }
-                }
+            switch viewModel.scale {
+            case .years: YearsView().transition(.opacity)
+            case .months: MonthsView().transition(.opacity)
+            case .all: AllPhotosView().transition(.opacity)
             }
         }
     }
@@ -67,5 +72,6 @@ struct LibraryView: View {
     let viewModel = LibraryViewModel(client: MockPlexServerClient())
     LibraryView()
         .environment(viewModel)
+        .environment(PhotoViewerModel())
         .task { await viewModel.refresh() }
 }

@@ -7,6 +7,8 @@ import Foundation
 
 enum KairosAction: String, CaseIterable {
     case refreshLibrary
+    case zoomIn
+    case zoomOut
     case syncNow
     case signOut
 }

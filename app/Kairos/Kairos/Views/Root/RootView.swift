@@ -1,7 +1,7 @@
 // Views/Root/RootView.swift
 // Kairos
 //
-// Sign-in until a server is ready, then the tabs (a sidebar on Mac and iPad).
+// Sign-in until a server is ready, then the tabs (a sidebar on Mac and iPad) with the viewer above them.
 
 import KairosKit
 import SwiftUI
@@ -19,6 +19,14 @@ struct RootView: View {
             }
         }
         .background(Theme.background)
+        .overlay {
+            if session.viewer.isPresented {
+                PhotoViewer()
+                    .environment(session.viewer)
+                    .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.94)), removal: .opacity))
+            }
+        }
+        .animation(.snappy(duration: 0.3), value: session.viewer.isPresented)
         .toastOverlay()
         .task { await session.start() }
     }
@@ -33,24 +41,33 @@ struct RootView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .environment(session.viewer)
+        #if os(macOS)
+        // The lightbox owns the whole window, title bar included.
+        .toolbarVisibility(session.viewer.isPresented ? .hidden : .automatic, for: .windowToolbar)
+        #endif
     }
 
     @ViewBuilder
     private func content(for tab: AppTab) -> some View {
-        switch tab {
-        case .library:
-            if let library = session.library { LibraryView().environment(library) }
-        case .sync:
-            if let sync = session.sync { SyncView().environment(sync) }
-        case .settings:
-            SettingsView()
+        if let library = session.library, let albums = session.albums, let sync = session.sync {
+            Group {
+                switch tab {
+                case .library: NavigationStack { LibraryView() }
+                case .albums: AlbumsView()
+                case .places: NavigationStack { PlacesView() }
+                case .sync: NavigationStack { SyncView() }
+                case .settings: NavigationStack { SettingsView() }
+                }
+            }
+            .environment(library)
+            .environment(albums)
+            .environment(sync)
         }
     }
 }
 
 #Preview {
     let session = AppSession.mock()
-    RootView()
-        .environment(session)
-        .task { await session.choose(MockData.server) }
+    RootView().environment(session)
 }

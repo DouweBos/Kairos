@@ -16,7 +16,9 @@ struct AppSessionTests {
         #expect(session.phase == .ready)
         let library = try #require(session.library)
         #expect(library.selectedLibrary == MockData.libraries.first)
-        #expect(library.items.count == MockData.items.count)
+        // The first page shows at once; the rest of the timeline streams in after.
+        #expect(!library.items.isEmpty)
+        #expect(library.totalCount == MockData.items.count)
     }
 
     @Test func signOutDropsTheViewModels() async {
@@ -67,5 +69,18 @@ struct SyncViewModelTests {
         await viewModel.syncNow()
         #expect(viewModel.errorMessage != nil)
         #expect(viewModel.uploadedCount == 0)
+    }
+}
+
+@MainActor
+struct MockSessionSyncTests {
+    @Test func mockSessionHasPendingUploads() async throws {
+        let session = AppSession.mock()
+        await session.start()
+        let sync = try #require(session.sync)
+        await sync.refresh()
+        #expect(sync.isAuthorized)
+        #expect(sync.includesVideos)
+        #expect(sync.pending.count == MockData.localAssets.count)
     }
 }

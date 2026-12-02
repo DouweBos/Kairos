@@ -17,6 +17,13 @@ struct KairosCommands: Commands {
                 .keyboardShortcut("u", modifiers: [.command, .shift])
                 .disabled(session.sync == nil)
             Divider()
+            Button("Zoom In") { Task { await session.handle(.zoomIn) } }
+                .keyboardShortcut("+")
+                .disabled(session.library == nil)
+            Button("Zoom Out") { Task { await session.handle(.zoomOut) } }
+                .keyboardShortcut("-")
+                .disabled(session.library == nil)
+            Divider()
             Button("Sign Out") { Task { await session.handle(.signOut) } }
                 .disabled(session.phase == .signedOut)
         }

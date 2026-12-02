@@ -4,6 +4,11 @@
 import Foundation
 import KairosKit
 import Photos
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 
 final class PhotoKitLibrary: LocalPhotoLibraryProtocol {
     var isAuthorized: Bool {
@@ -28,6 +33,23 @@ final class PhotoKitLibrary: LocalPhotoLibraryProtocol {
                                      filename: asset.localIdentifier, createdAt: asset.creationDate))
         }
         return assets
+    }
+
+    func thumbnail(for asset: LocalAsset, size: Int) async -> CGImage? {
+        guard let phAsset = PHAsset.fetchAssets(withLocalIdentifiers: [asset.id], options: nil).firstObject else { return nil }
+        let options = PHImageRequestOptions()
+        options.deliveryMode = .highQualityFormat
+        options.isNetworkAccessAllowed = true
+        let target = CGSize(width: size, height: size)
+        return await withCheckedContinuation { continuation in
+            PHImageManager.default().requestImage(for: phAsset, targetSize: target, contentMode: .aspectFill, options: options) { image, _ in
+                #if os(macOS)
+                continuation.resume(returning: image?.cgImage(forProposedRect: nil, context: nil, hints: nil))
+                #else
+                continuation.resume(returning: image?.cgImage)
+                #endif
+            }
+        }
     }
 
     func exportFile(for asset: LocalAsset) async throws -> URL {

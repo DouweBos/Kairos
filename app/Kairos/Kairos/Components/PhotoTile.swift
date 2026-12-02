@@ -4,49 +4,47 @@
 import KairosKit
 import SwiftUI
 
-/// A square thumbnail with a badge for videos and albums.
+/// A square thumbnail with the badges Photos shows: duration for videos, a heart for favorites.
 struct PhotoTile: View {
     let item: PhotoItem
     let url: URL?
+    var showsBadges = true
 
     var body: some View {
         Color.clear
             .aspectRatio(1, contentMode: .fit)
-            .overlay {
-                AsyncImage(url: url) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    Theme.subtleFill.overlay {
-                        Image(systemName: "photo").foregroundStyle(Theme.textSecondary)
-                    }
-                }
-            }
+            .overlay { RemoteImage(url: url, seed: item.id) }
             .clipped()
-            .overlay(alignment: .bottomTrailing) {
-                if let badge {
-                    Image(systemName: badge)
-                        .font(.caption)
-                        .foregroundStyle(Theme.pillSelectedText)
-                        .padding(Theme.Spacing.xs)
-                        .background(Theme.pillSelected.opacity(0.6), in: Circle())
-                        .padding(Theme.Spacing.xs)
+            .overlay(alignment: .bottom) {
+                if showsBadges, item.isFavorite || item.duration != nil {
+                    badges
                 }
             }
+            .contentShape(Rectangle())
             .accessibilityLabel(item.title)
+            .accessibilityAddTraits(.isButton)
     }
 
-    private var badge: String? {
-        switch item.kind {
-        case .photo: nil
-        case .clip: "video.fill"
-        case .album: "rectangle.stack.fill"
+    private var badges: some View {
+        HStack(spacing: Theme.Spacing.xs) {
+            if item.isFavorite { Image(systemName: "heart.fill") }
+            Spacer(minLength: 0)
+            if let duration = item.duration {
+                Text(Duration.seconds(duration), format: .time(pattern: .minuteSecond))
+            }
         }
+        .font(.system(size: 11, weight: .semibold))
+        .foregroundStyle(Theme.onPhoto)
+        .shadow(color: Theme.viewerBackground.opacity(0.5), radius: 2)
+        .padding(.horizontal, 5)
+        .padding(.vertical, 4)
+        .background(Theme.photoScrim)
     }
 }
 
 #Preview {
     HStack(spacing: 2) {
-        ForEach(MockData.items.prefix(3)) { PhotoTile(item: $0, url: nil).frame(width: 120) }
+        ForEach(MockData.items.prefix(4)) { PhotoTile(item: $0, url: nil).frame(width: 120) }
     }
     .padding()
 }
