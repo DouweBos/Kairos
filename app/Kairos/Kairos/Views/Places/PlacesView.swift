@@ -37,7 +37,8 @@ struct PlacesView: View {
             // About a sixth of the visible span per pin keeps pins from overlapping.
             cellDegrees = max(context.region.span.longitudeDelta / 6, 0.002)
         }
-        .overlay(alignment: .bottom) { placesStrip }
+        // An inset rather than an overlay, so the strip clears the tab bar while the map runs under it.
+        .safeAreaInset(edge: .bottom) { placesStrip }
         .overlay {
             if located.isEmpty, !library.isLoading {
                 EmptyStateView(systemImage: "map", title: "No Places",
@@ -47,7 +48,6 @@ struct PlacesView: View {
             }
         }
         .navigationTitle("Places")
-        .ignoresSafeArea(edges: .bottom)
     }
 
     @ViewBuilder
@@ -81,7 +81,7 @@ struct PlacesView: View {
                 .padding(.vertical, Theme.Spacing.sm)
             }
             .scrollIndicators(.hidden)
-            .padding(.bottom, Theme.Spacing.lg)
+            .padding(.bottom, Theme.Spacing.sm)
         }
     }
 
