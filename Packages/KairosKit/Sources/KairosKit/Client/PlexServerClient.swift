@@ -9,7 +9,11 @@ public protocol PlexServerClientProtocol: Sendable {
     var server: PlexServer { get }
     func photoLibraries() async throws -> [PhotoLibrary]
     func items(in library: PhotoLibrary, start: Int, size: Int) async throws -> PhotoPage
+    func albums(in library: PhotoLibrary) async throws -> [PhotoItem]
+    func children(of album: PhotoItem) async throws -> [PhotoItem]
     func thumbnailURL(for item: PhotoItem, size: Int) -> URL?
+    /// The full photo, sized for a screen rather than the original's megapixels.
+    func imageURL(for item: PhotoItem, maxPixelSize: Int) -> URL?
 }
 
 public struct PlexServerClient: PlexServerClientProtocol {
@@ -53,13 +57,33 @@ public struct PlexServerClient: PlexServerClientProtocol {
         return PhotoPage(items: items, start: start, totalSize: container.totalSize ?? start + items.count)
     }
 
+    public func albums(in library: PhotoLibrary) async throws -> [PhotoItem] {
+        // type=14 is Plex's photo album; sections otherwise list loose photos and albums mixed.
+        let response = try await get(ItemsContainer.self, path: "library/sections/\(library.id)/all",
+                                     query: [URLQueryItem(name: "type", value: "14")])
+        return (response.MediaContainer.Metadata ?? []).compactMap(\.item).filter { $0.kind == .album }
+    }
+
+    public func children(of album: PhotoItem) async throws -> [PhotoItem] {
+        let response = try await get(ItemsContainer.self, path: "library/metadata/\(album.id)/children")
+        return (response.MediaContainer.Metadata ?? []).compactMap(\.item)
+    }
+
     public func thumbnailURL(for item: PhotoItem, size: Int) -> URL? {
-        guard let thumb = item.thumb else { return nil }
+        transcodeURL(path: item.thumb, width: size, height: size)
+    }
+
+    public func imageURL(for item: PhotoItem, maxPixelSize: Int) -> URL? {
+        transcodeURL(path: item.original ?? item.thumb, width: maxPixelSize, height: maxPixelSize)
+    }
+
+    private func transcodeURL(path: String?, width: Int, height: Int) -> URL? {
+        guard let path else { return nil }
         var components = URLComponents(url: baseURL.appending(path: "photo/:/transcode"), resolvingAgainstBaseURL: false)
         components?.queryItems = [
-            URLQueryItem(name: "url", value: thumb),
-            URLQueryItem(name: "width", value: String(size)),
-            URLQueryItem(name: "height", value: String(size)),
+            URLQueryItem(name: "url", value: path),
+            URLQueryItem(name: "width", value: String(width)),
+            URLQueryItem(name: "height", value: String(height)),
             URLQueryItem(name: "minSize", value: "1"),
             URLQueryItem(name: "format", value: "jpeg"),
             URLQueryItem(name: "X-Plex-Token", value: server.accessToken),
@@ -67,9 +91,11 @@ public struct PlexServerClient: PlexServerClientProtocol {
         return components?.url
     }
 
-    private func get<T: Decodable>(_ type: T.Type, path: String, headers extra: [String: String] = [:]) async throws -> T {
+    private func get<T: Decodable>(_ type: T.Type, path: String, query: [URLQueryItem] = [],
+                                   headers extra: [String: String] = [:]) async throws -> T {
         let headers = client.headers(token: server.accessToken).merging(extra) { $1 }
-        return try await transport.json(type, url: baseURL.appending(path: path), headers: headers)
+        let url = query.isEmpty ? baseURL.appending(path: path) : baseURL.appending(path: path).appending(queryItems: query)
+        return try await transport.json(type, url: url, headers: headers)
     }
 }
 
@@ -91,17 +117,37 @@ private struct SectionsContainer: Decodable {
 }
 
 private struct ItemsContainer: Decodable {
+    struct Media: Decodable {
+        struct Part: Decodable { let key: String? }
+        let width: Int?
+        let height: Int?
+        let Part: [Part]?
+    }
+
     struct Metadata: Decodable {
         let ratingKey: String
         let type: String
         let title: String?
         let thumb: String?
         let originallyAvailableAt: String?
+        let duration: Int?
+        let userRating: Double?
+        let leafCount: Int?
+        let childCount: Int?
+        let Media: [Media]?
 
         var item: PhotoItem? {
             guard let kind = PhotoItem.Kind(rawValue: type == "photoalbum" ? "album" : type) else { return nil }
+            let media = Media?.first
+            let size = media.flatMap { media in
+                media.width.flatMap { width in media.height.map { PixelSize(width: width, height: $0) } }
+            }
             return PhotoItem(id: ratingKey, kind: kind, title: title ?? "", thumb: thumb,
-                             takenAt: originallyAvailableAt.flatMap(Self.dateFormatter.date(from:)))
+                             original: kind == .photo ? media?.Part?.first?.key : nil,
+                             takenAt: originallyAvailableAt.flatMap(Self.dateFormatter.date(from:)),
+                             pixelSize: size, duration: duration.map { TimeInterval($0) / 1000 },
+                             // Plex rates out of 10; the photo apps treat a full rating as a favorite.
+                             isFavorite: (userRating ?? 0) >= 10, childCount: leafCount ?? childCount)
         }
 
         private static let dateFormatter: DateFormatter = {
