@@ -3,7 +3,9 @@ FROM swift:6.2-noble AS build
 WORKDIR /build
 COPY Package.swift Package.resolved ./
 RUN swift package resolve
+# The manifest declares the test target, so its folder has to exist for any build.
 COPY Sources ./Sources
+COPY Tests ./Tests
 RUN swift build -c release --static-swift-stdlib --product kairos-helper \
     && cp "$(swift build -c release --show-bin-path)/kairos-helper" /kairos-helper
 
