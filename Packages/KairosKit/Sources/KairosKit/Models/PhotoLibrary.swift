@@ -7,10 +7,13 @@ import Foundation
 public struct PhotoLibrary: Sendable, Hashable, Identifiable {
     public let id: String
     public let title: String
+    /// Folders the section reads, as the server sees them.
+    public let locations: [String]
 
-    public init(id: String, title: String) {
+    public init(id: String, title: String, locations: [String] = []) {
         self.id = id
         self.title = title
+        self.locations = locations
     }
 }
 

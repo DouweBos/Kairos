@@ -55,7 +55,7 @@ public enum MockData {
 
     public static let localAssets: [LocalAsset] = (1...12).map { index in
         LocalAsset(id: "local-\(index)", kind: index.isMultiple(of: 4) ? .video : .photo, filename: "IMG_\(2000 + index).HEIC",
-                   createdAt: Date(timeIntervalSince1970: 1_700_000_000 + Double(index) * 3_600))
+                   createdAt: Date(timeIntervalSince1970: 1_700_000_000 + Double(index) * 3_600), cloudID: "cloud-\(index)")
     }
 }
 
@@ -89,6 +89,7 @@ public struct MockPlexServerClient: PlexServerClientProtocol {
         return Array(allItems.dropFirst(offset * 40).prefix(album.childCount ?? 12))
     }
 
+    public func scan(path: String) async throws -> Bool { true }
     public func thumbnailURL(for item: PhotoItem, size: Int) -> URL? { nil }
     public func imageURL(for item: PhotoItem, maxPixelSize: Int) -> URL? { nil }
 }

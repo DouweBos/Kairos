@@ -11,6 +11,8 @@ public protocol PlexServerClientProtocol: Sendable {
     func items(in library: PhotoLibrary, start: Int, size: Int) async throws -> PhotoPage
     func albums(in library: PhotoLibrary) async throws -> [PhotoItem]
     func children(of album: PhotoItem) async throws -> [PhotoItem]
+    /// Asks the server to scan `path` in whichever photo library reads it; false when none does.
+    func scan(path: String) async throws -> Bool
     func thumbnailURL(for item: PhotoItem, size: Int) -> URL?
     /// The full photo, sized for a screen rather than the original's megapixels.
     func imageURL(for item: PhotoItem, maxPixelSize: Int) -> URL?
@@ -46,7 +48,7 @@ public struct PlexServerClient: PlexServerClientProtocol {
         let response = try await get(SectionsContainer.self, path: "library/sections")
         return (response.MediaContainer.Directory ?? [])
             .filter { $0.type == "photo" }
-            .map { PhotoLibrary(id: $0.key, title: $0.title) }
+            .map { PhotoLibrary(id: $0.key, title: $0.title, locations: ($0.Location ?? []).map(\.path)) }
     }
 
     public func items(in library: PhotoLibrary, start: Int, size: Int) async throws -> PhotoPage {
@@ -69,6 +71,19 @@ public struct PlexServerClient: PlexServerClientProtocol {
         let response = try await get(ItemsContainer.self, path: "library/metadata/\(album.id)/children",
                                      query: [URLQueryItem(name: "includeGeolocation", value: "1")])
         return (response.MediaContainer.Metadata ?? []).compactMap(\.item)
+    }
+
+    public func scan(path: String) async throws -> Bool {
+        let folder = path.hasSuffix("/") ? path : path + "/"
+        guard let library = try await photoLibraries().first(where: { library in
+            library.locations.contains { folder.hasPrefix($0.hasSuffix("/") ? $0 : $0 + "/") }
+        }) else { return false }
+        var request = URLRequest(url: baseURL.appending(path: "library/sections/\(library.id)/refresh")
+            .appending(queryItems: [URLQueryItem(name: "path", value: path)]))
+        client.headers(token: server.accessToken).forEach { request.setValue($1, forHTTPHeaderField: $0) }
+        let (_, response) = try await transport.data(for: request)
+        guard (200..<300).contains(response.statusCode) else { throw KairosError.http(status: response.statusCode) }
+        return true
     }
 
     public func thumbnailURL(for item: PhotoItem, size: Int) -> URL? {
@@ -109,9 +124,11 @@ private struct IdentityContainer: Decodable {
 
 private struct SectionsContainer: Decodable {
     struct Directory: Decodable {
+        struct Location: Decodable { let path: String }
         let key: String
         let title: String
         let type: String
+        let Location: [Location]?
     }
 
     struct Container: Decodable { let Directory: [Directory]? }

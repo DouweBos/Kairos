@@ -85,4 +85,17 @@ struct PlexClientTests {
         #expect(transport.requests.last?.value(forHTTPHeaderField: "X-Plex-Container-Size") == "2")
         #expect(client.thumbnailURL(for: page.items[0], size: 300)?.path == "/photo/:/transcode")
     }
+
+    @Test func scanTargetsTheLibraryThatReadsThePath() async throws {
+        let transport = StubTransport()
+        transport.responses["/library/sections"] = (200, """
+        {"MediaContainer": {"Directory": [{"key": "3", "title": "Photos", "type": "photo", "Location": [{"path": "/data/photos"}]}]}}
+        """)
+        transport.responses["/library/sections/3/refresh"] = (200, "")
+        let client = PlexServerClient(server: MockData.server, connection: MockData.server.connections[0], client: info,
+                                      transport: transport)
+        #expect(try await client.scan(path: "/data/photos/Kairos"))
+        #expect(transport.requests.last?.url?.query == "path=/data/photos/Kairos")
+        #expect(try await client.scan(path: "/data/photography") == false)
+    }
 }
