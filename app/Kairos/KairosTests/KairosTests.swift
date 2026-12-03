@@ -63,6 +63,22 @@ struct SyncViewModelTests {
         #expect(viewModel.errorMessage != nil)
     }
 
+    @Test func connectingAHelperEnablesUploadsAndIsRemembered() async {
+        let defaults = makeDefaults()
+        let destination = MockCameraUploadDestination()
+        let viewModel = SyncViewModel(serverID: "s", localLibrary: MockLocalPhotoLibrary(), destination: nil,
+                                      connectHelper: { _ in destination }, defaults: defaults)
+        #expect(!viewModel.canUpload)
+        await viewModel.connect(to: "192.168.1.10:7459")
+        #expect(viewModel.canUpload)
+        #expect(viewModel.helperURL?.absoluteString == "http://192.168.1.10:7459")
+
+        let reopened = SyncViewModel(serverID: "s", localLibrary: MockLocalPhotoLibrary(), destination: nil,
+                                     connectHelper: { _ in destination }, defaults: defaults)
+        await reopened.refresh()
+        #expect(reopened.canUpload)
+    }
+
     @Test func noDestinationExplainsInsteadOfUploading() async {
         let viewModel = SyncViewModel(serverID: "s", localLibrary: MockLocalPhotoLibrary(), destination: nil,
                                       defaults: makeDefaults())

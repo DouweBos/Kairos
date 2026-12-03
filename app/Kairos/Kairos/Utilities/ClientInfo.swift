@@ -16,6 +16,12 @@ extension PlexClientInfo {
         let platform = "iOS"
         #endif
         return PlexClientInfo(product: "Kairos", version: version, platform: platform,
-                              deviceName: ProcessInfo.processInfo.hostName, clientIdentifier: identifier)
+                              deviceName: deviceName, clientIdentifier: identifier)
     }()
+
+    // Upload folders are named after it, so drop the network suffix.
+    private static var deviceName: String {
+        let host = ProcessInfo.processInfo.hostName
+        return host.hasSuffix(".local") ? String(host.dropLast(6)) : host
+    }
 }

@@ -32,7 +32,13 @@ final class PhotoKitLibrary: LocalPhotoLibraryProtocol {
             assets.append(LocalAsset(id: asset.localIdentifier, kind: asset.mediaType == .video ? .video : .photo,
                                      filename: asset.localIdentifier, createdAt: asset.creationDate))
         }
-        return assets
+        // Cloud identifiers match across devices on one iCloud library, so the helper stores each photo once.
+        let mappings = PHPhotoLibrary.shared().cloudIdentifierMappings(forLocalIdentifiers: assets.map(\.id))
+        return assets.map { asset in
+            guard case .success(let cloud) = mappings[asset.id] else { return asset }
+            return LocalAsset(id: asset.id, kind: asset.kind, filename: asset.filename, createdAt: asset.createdAt,
+                              cloudID: cloud.stringValue)
+        }
     }
 
     func thumbnail(for asset: LocalAsset, size: Int) async -> CGImage? {

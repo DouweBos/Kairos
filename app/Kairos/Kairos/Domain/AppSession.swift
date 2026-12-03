@@ -30,6 +30,7 @@ final class AppSession {
     private let connect: (PlexServer) async throws -> any PlexServerClientProtocol
     private let localLibrary: any LocalPhotoLibraryProtocol
     private let destination: (PlexServer) -> (any CameraUploadDestination)?
+    private let connectHelper: (URL, any PlexServerClientProtocol) async throws -> any CameraUploadDestination
     @ObservationIgnored private var signInTask: Task<Void, Never>?
 
     private enum StoreKey {
@@ -40,28 +41,35 @@ final class AppSession {
     init(accountService: any PlexAccountServiceProtocol,
          connect: @escaping (PlexServer) async throws -> any PlexServerClientProtocol,
          localLibrary: any LocalPhotoLibraryProtocol,
-         destination: @escaping (PlexServer) -> (any CameraUploadDestination)?) {
+         destination: @escaping (PlexServer) -> (any CameraUploadDestination)?,
+         connectHelper: @escaping (URL, any PlexServerClientProtocol) async throws -> any CameraUploadDestination) {
         self.accountService = accountService
         self.connect = connect
         self.localLibrary = localLibrary
         self.destination = destination
+        self.connectHelper = connectHelper
     }
 
     static func live() -> AppSession {
         if LaunchOptions.usesMockServer { return mock() }
         let info = PlexClientInfo.kairos
-        // No Plex camera-upload transport yet, so a live session can plan a sync but not send it.
+        // Plex takes no uploads; they go through the Kairos Helper once the user connects one.
         return AppSession(accountService: PlexAccountService(client: info),
                           connect: { try await PlexServerClient.connect(to: $0, client: info) },
                           localLibrary: PhotoKitLibrary(),
-                          destination: { _ in nil })
+                          destination: { _ in nil },
+                          connectHelper: { url, server in
+                              try await KairosHelperDestination.connect(to: url, token: server.server.accessToken ?? "",
+                                                                        deviceName: info.deviceName, server: server)
+                          })
     }
 
     static func mock() -> AppSession {
         let destination = MockCameraUploadDestination()
         destination.delay = .milliseconds(250)
         let session = AppSession(accountService: MockPlexAccountService(), connect: { _ in MockPlexServerClient() },
-                                 localLibrary: MockLocalPhotoLibrary(), destination: { _ in destination })
+                                 localLibrary: MockLocalPhotoLibrary(), destination: { _ in destination },
+                                 connectHelper: { _, _ in destination })
         session.isMock = true
         return session
     }
@@ -116,7 +124,10 @@ final class AppSession {
             library = LibraryViewModel(client: client)
             albums = AlbumsViewModel(client: client)
             if let scale = LaunchOptions.scale { library?.setScale(scale) }
-            sync = SyncViewModel(serverID: server.id, localLibrary: localLibrary, destination: destination(server))
+            let connectHelper = self.connectHelper
+            sync = SyncViewModel(serverID: server.id, localLibrary: localLibrary, destination: destination(server),
+                                 connectHelper: { try await connectHelper($0, client) },
+                                 suggestedHelperAddress: Self.helperAddress(for: server))
             phase = .ready
             await sync?.refresh()
             await library?.refresh()
@@ -152,6 +163,16 @@ final class AppSession {
             await sync?.syncNow()
         case .signOut: signOut()
         }
+    }
+
+    /// The helper usually runs on the Plex box, on port 7459.
+    private static func helperAddress(for server: PlexServer) -> String {
+        guard let host = server.preferredConnections.first(where: { $0.isLocal && !$0.isRelay })?.uri.host() else { return "" }
+        // plex.direct names encode the LAN address with dashes: 192-168-1-10.<hash>.plex.direct.
+        if host.hasSuffix(".plex.direct"), let first = host.split(separator: ".").first {
+            return "http://\(first.replacingOccurrences(of: "-", with: ".")):7459"
+        }
+        return "http://\(host):7459"
     }
 
     private func loadServers(token: String) async {

@@ -15,11 +15,7 @@ struct SyncView: View {
                 if let error = viewModel.errorMessage {
                     Banner(symbol: "exclamationmark.triangle.fill", message: error, tone: .negative, onDismiss: viewModel.dismissError)
                 }
-                if !viewModel.canUpload {
-                    Banner(symbol: "server.rack",
-                           message: "Plex Media Server no longer accepts camera uploads (removed in 1.31.2). "
-                               + "Kairos keeps track of what's waiting so it can upload once a destination is available.")
-                }
+                if !viewModel.canUpload { HelperSetupCard() }
                 if viewModel.isAuthorized {
                     BackupRing(fraction: viewModel.backedUpFraction, isSyncing: viewModel.isSyncing,
                                uploaded: viewModel.uploadedCount, pending: viewModel.pending.count, progress: viewModel.progress)
@@ -40,6 +36,7 @@ struct SyncView: View {
                         .card(padding: Theme.Spacing.xl)
                     if !viewModel.pending.isEmpty { upNext }
                     options
+                    if let helper = viewModel.helperURL, viewModel.canUpload { connectedHelper(helper) }
                 } else {
                     EmptyStateView(systemImage: "photo.badge.plus", title: "Allow Photo Access",
                                    subtitle: "Kairos needs access to your photo library to back it up to Plex.",
@@ -81,6 +78,19 @@ struct SyncView: View {
                 }
             }
             .scrollIndicators(.hidden)
+        }
+        .card()
+    }
+
+    private func connectedHelper(_ url: URL) -> some View {
+        HStack(spacing: Theme.Spacing.md) {
+            Image(systemName: "server.rack").foregroundStyle(Theme.success)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Kairos Helper").font(.rowTitle).foregroundStyle(Theme.textPrimary)
+                Text(url.host() ?? url.absoluteString).font(.monoCaption).foregroundStyle(Theme.textSecondary)
+            }
+            Spacer()
+            Button("Disconnect", role: .destructive, action: viewModel.disconnectHelper).controlSize(.small)
         }
         .card()
     }
