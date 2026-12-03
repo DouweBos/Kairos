@@ -1,0 +1,19 @@
+# Kairos Helper next to Plex Media Server.
+services:
+  kairos-helper:
+    image: ghcr.io/douwebos/kairos-helper:latest
+    container_name: kairos-helper
+    restart: unless-stopped
+    ports:
+      - "7459:7459"
+    environment:
+      # Plex as this container reaches it; used only to check the uploader's Plex token.
+      PLEX_URL: "http://192.168.1.10:32400"
+      # The upload folder as Plex sees it, so Kairos can scan just that folder after a backup.
+      PLEX_PATH: "/data/photos/Kairos"
+      PATH_TEMPLATE: "{device}/{year}/{year}-{month}"
+      TZ: "Europe/Amsterdam"
+    volumes:
+      # A folder inside one of your Plex photo libraries.
+      - /mnt/user/photos/Kairos:/photos
+    user: "99:100" # Unraid's nobody:users, so Plex and SMB can read the files

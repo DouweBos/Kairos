@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>kairos-helper</Name>
+  <Repository>ghcr.io/douwebos/kairos-helper:latest</Repository>
+  <Registry>https://github.com/DouweBos/Kairos/pkgs/container/kairos-helper</Registry>
+  <Network>bridge</Network>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/DouweBos/Kairos/issues</Support>
+  <Project>https://github.com/DouweBos/Kairos/tree/main/helper</Project>
+  <Overview>Receives camera-roll backups from the Kairos app and files them into a Plex photo library folder. Uploaders sign in with their own Plex token; the helper stores no credentials.</Overview>
+  <Category>MediaServer:Photos Backup:</Category>
+  <WebUI/>
+  <TemplateURL>https://raw.githubusercontent.com/DouweBos/Kairos/main/helper/unraid/kairos-helper.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/DouweBos/Kairos/main/helper/unraid/icon.png</Icon>
+  <ExtraParams>--user 99:100</ExtraParams>
+  <Config Name="Port" Target="7459" Default="7459" Mode="tcp" Description="The port Kairos uploads to." Type="Port" Display="always" Required="true" Mask="false">7459</Config>
+  <Config Name="Upload folder" Target="/photos" Default="/mnt/user/photos/Kairos" Mode="rw" Description="A folder inside one of your Plex photo libraries." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/photos/Kairos</Config>
+  <Config Name="PLEX_URL" Target="PLEX_URL" Default="http://192.168.1.10:32400" Description="Plex Media Server as this container reaches it; used to check uploaders' Plex tokens." Type="Variable" Display="always" Required="true" Mask="false">http://192.168.1.10:32400</Config>
+  <Config Name="PLEX_PATH" Target="PLEX_PATH" Default="" Description="The upload folder as the Plex container sees it (e.g. /data/photos/Kairos), so Kairos can scan just that folder." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="PATH_TEMPLATE" Target="PATH_TEMPLATE" Default="{device}/{year}/{year}-{month}" Description="Folders under the upload folder. Tokens: {device} {year} {month} {day}." Type="Variable" Display="advanced" Required="false" Mask="false">{device}/{year}/{year}-{month}</Config>
+  <Config Name="MAX_UPLOAD_GB" Target="MAX_UPLOAD_GB" Default="50" Description="Largest single file accepted." Type="Variable" Display="advanced" Required="false" Mask="false">50</Config>
+  <Config Name="MIN_FREE_GB" Target="MIN_FREE_GB" Default="2" Description="Refuse uploads when the share would drop below this much free space." Type="Variable" Display="advanced" Required="false" Mask="false">2</Config>
+</Container>
