@@ -1,6 +1,6 @@
 # Camera upload
 
-Kairos plans camera uploads (`SyncPlanner`, `UploadLedger`) but has no transport to a Plex Media Server: `AppSession.live()` passes no `CameraUploadDestination`, and the Uploads screen says so.
+Plex Media Server can't receive uploads, so Kairos backs up through the **Kairos Helper** (`helper/`). This small container runs next to Plex, writes files into a folder of a Plex photo library, and Kairos then asks Plex to scan that folder. `KairosHelperDestination` is the app's side of it. Photos are keyed by their iCloud cloud identifier, so the same photo from several devices is stored once. See `helper/README.md` for setup and the API.
 
 ## Why
 
@@ -32,8 +32,6 @@ The server spotted duplicates by matching the same `createdAt`, the original fil
 
 Client behaviour worth keeping: photos only or with videos, Wi-Fi only by default, oldest first resuming from the last uploaded asset, retrying a failed asset up to 3 times, and sending HEIC converted to JPEG with its EXIF kept.
 
-## Ways forward
+## Other routes
 
-- Restore an ingest endpoint in PMS that follows the protocol above. `CameraUploadDestination` maps onto it directly.
-- Write into a photo library folder (SMB or a mounted share), then trigger a section scan with `GET /library/sections/{id}/refresh`.
-- Use a small companion service next to the server that accepts uploads and writes into the library.
+- Restoring an ingest endpoint in PMS that follows the protocol above would remove the need for the helper. `CameraUploadDestination` maps onto it directly.

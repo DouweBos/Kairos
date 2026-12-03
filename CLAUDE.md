@@ -9,7 +9,7 @@ A Plex Photos client for macOS, iPhone and iPad, built with SwiftUI. It browses 
 - ViewModels use `@Observable` and `@MainActor`. `AppSession` owns sign-in, the chosen server and every per-server ViewModel; menus and `-KairosAction` go through `AppSession.handle(_:)`.
 - Never move toolbar items out of `.toolbar {}` into the view hierarchy.
 - One multiplatform target (macOS 15, iOS 18). Keep platform splits in `#if os(...)` at the smallest scope. Sparkle is macOS only.
-- Camera upload has no Plex transport: PMS removed its upload endpoint in 1.31.2. See `docs/CAMERA_UPLOAD.md` before touching sync.
+- PMS can't receive uploads (it removed the endpoint in 1.31.2), so camera upload goes through the Kairos Helper container in `helper/` (Swift + Hummingbird; `cd helper && swift build && swift test`). See `docs/CAMERA_UPLOAD.md` before touching sync, and keep the helper's API and `KairosHelperDestination` in step.
 
 ## KairosKit
 

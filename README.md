@@ -9,7 +9,7 @@ A Plex Photos client for Mac, iPhone and iPad, built with SwiftUI.
 - A full-screen viewer: swipe between photos, pinch or double-tap to zoom, swipe down to close, a filmstrip, and an info panel with a map
 - Places: a map of where your photos were taken, with photo pins that merge as you zoom out
 - Albums from your Plex photo libraries
-- Camera upload status: how much of your camera roll is on the server and what's waiting (see [Camera upload](docs/CAMERA_UPLOAD.md))
+- Camera-roll backup to your Plex photo library through the [Kairos Helper](helper/README.md), a small Docker container for Unraid and other servers. Uploads resume after interruptions, and a photo from several devices is stored once.
 - Liquid Glass on macOS and iOS 26, with light and dark themes
 
 ## Download
@@ -45,6 +45,8 @@ Packages/KairosKit/      # UI-free engine
 ├── Models/              # PlexServer, PhotoItem, PhotoTimeline, PhotoClusters, KairosError
 ├── Sync/                # LocalAsset, UploadLedger, SyncPlanner, CameraUploadDestination
 └── Mocks/               # MockData and mock clients for previews, tests and -KairosMockServer
+
+helper/                  # Kairos Helper: the upload receiver container (Swift, Hummingbird)
 
 app/Kairos/Kairos/
 ├── Commands/            # Menu commands and KairosAction
