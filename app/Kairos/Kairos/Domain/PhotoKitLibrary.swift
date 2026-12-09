@@ -60,14 +60,29 @@ final class PhotoKitLibrary: LocalPhotoLibraryProtocol {
 
     func exportFile(for asset: LocalAsset) async throws -> URL {
         guard let phAsset = PHAsset.fetchAssets(withLocalIdentifiers: [asset.id], options: nil).firstObject,
-              let resource = PHAssetResource.assetResources(for: phAsset).first else {
+              let (resource, filename) = Self.uploadResource(for: phAsset) else {
             throw KairosError.uploadFailed(filename: asset.filename)
         }
-        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString).appending(path: resource.originalFilename)
+        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString).appending(path: filename)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let options = PHAssetResourceRequestOptions()
         options.isNetworkAccessAllowed = true
         try await PHAssetResourceManager.default().writeData(for: resource, toFile: url, options: options)
-        return url
+        guard PlexCompatibleImage.needsConversion(url) else { return url }
+        let jpeg = try PlexCompatibleImage.jpeg(from: url)
+        try? FileManager.default.removeItem(at: url)
+        return jpeg
+    }
+
+    /// The edited version when there is one, named like the original (an edit's own name is FullSizeRender).
+    private static func uploadResource(for asset: PHAsset) -> (PHAssetResource, String)? {
+        let resources = PHAssetResource.assetResources(for: asset)
+        let (edited, original): (PHAssetResourceType, PHAssetResourceType) = asset.mediaType == .video
+            ? (.fullSizeVideo, .video) : (.fullSizePhoto, .photo)
+        guard let source = resources.first(where: { $0.type == original }) ?? resources.first else { return nil }
+        let chosen = resources.first(where: { $0.type == edited }) ?? source
+        let base = (source.originalFilename as NSString).deletingPathExtension
+        let ext = (chosen.originalFilename as NSString).pathExtension
+        return (chosen, ext.isEmpty ? source.originalFilename : "\(base).\(ext)")
     }
 }

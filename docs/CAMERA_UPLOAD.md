@@ -30,7 +30,7 @@ The body is the raw file with `Content-Length`. It is not multipart. Uploads res
 
 The server spotted duplicates by matching the same `createdAt`, the original filename (case-insensitive) and the part size, then the content hash.
 
-Client behaviour worth keeping: photos only or with videos, Wi-Fi only by default, oldest first resuming from the last uploaded asset, retrying a failed asset up to 3 times, and sending HEIC converted to JPEG with its EXIF kept.
+Client behaviour worth keeping: photos only or with videos, Wi-Fi only by default, oldest first resuming from the last uploaded asset, retrying a failed asset up to 3 times, and sending HEIC/HEIF converted to JPEG (90% quality, EXIF and GPS kept) because Plex can't read HEIC. Edited photos and videos upload in their edited form, named like the original.
 
 ## Other routes
 
