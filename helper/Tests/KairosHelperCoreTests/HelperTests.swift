@@ -11,7 +11,13 @@ import Testing
 @testable import KairosHelperCore
 
 private struct StubValidator: TokenValidating {
-    func isAllowed(token: String) async -> Bool { token == "good" }
+    func verdict(for token: String) async -> TokenVerdict {
+        switch token {
+        case "good": .allowed
+        case "no-photos": .noPhotoLibrary
+        default: .rejected
+        }
+    }
 }
 
 private func makeConfiguration() throws -> HelperConfiguration {
@@ -66,6 +72,16 @@ struct HelperAPITests {
         try await app.test(.router) { client in
             try await client.execute(uri: "/health", method: .get) { #expect($0.status == .ok) }
             try await client.execute(uri: "/v1/info", method: .get, headers: [.plexToken: "bad"]) { #expect($0.status == .unauthorized) }
+        }
+    }
+
+    @Test func explainsAMissingPhotoLibrary() async throws {
+        let app = buildApplication(configuration: try makeConfiguration(), validator: StubValidator())
+        try await app.test(.router) { client in
+            try await client.execute(uri: "/v1/info", method: .get, headers: [.plexToken: "no-photos"]) { response in
+                #expect(response.status == .forbidden)
+                #expect(String(buffer: response.body).contains("no Photos library"))
+            }
         }
     }
 

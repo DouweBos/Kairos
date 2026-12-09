@@ -82,6 +82,8 @@ final class SyncViewModel {
             helperURL = url
             errorMessage = nil
             defaults.set(url, forKey: Self.helperKey(serverID))
+        } catch KairosError.helperRefused(let message) {
+            errorMessage = message
         } catch {
             errorMessage = "Couldn't connect to the helper at \(url.host() ?? trimmed): \(error.localizedDescription)"
         }

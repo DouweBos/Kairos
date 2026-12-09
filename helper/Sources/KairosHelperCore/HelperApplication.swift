@@ -33,12 +33,25 @@ extension HTTPField.Name {
 
 struct AuthMiddleware<Context: RequestContext>: RouterMiddleware {
     let validator: any TokenValidating
+    let plexURL: URL
 
     func handle(_ request: Request, context: Context, next: (Request, Context) async throws -> Response) async throws -> Response {
-        guard let token = request.headers[.plexToken], !token.isEmpty, await validator.isAllowed(token: token) else {
-            return try json(ErrorResponse(error: "A Plex token with access to this server's photo libraries is required."), status: .unauthorized)
+        guard let token = request.headers[.plexToken], !token.isEmpty else {
+            return try json(ErrorResponse(error: "Sign in to Plex first."), status: .unauthorized)
         }
-        return try await next(request, context)
+        // The app shows these messages as they are, so they say what to fix.
+        switch await validator.verdict(for: token) {
+        case .allowed:
+            return try await next(request, context)
+        case .rejected:
+            return try json(ErrorResponse(error: "Plex didn't accept this account for this server."), status: .unauthorized)
+        case .noPhotoLibrary:
+            return try json(ErrorResponse(error: "This Plex server has no Photos library yet. Add one in Plex, then connect again."),
+                            status: .forbidden)
+        case .plexUnreachable:
+            return try json(ErrorResponse(error: "The helper can't reach Plex at \(plexURL.absoluteString). Check its PLEX_URL setting."),
+                            status: .badGateway)
+        }
     }
 }
 
@@ -47,7 +60,7 @@ public func buildApplication(configuration: HelperConfiguration, validator: any 
     let router = Router()
     router.get("health") { _, _ in "ok" }
 
-    let api = router.group("v1").add(middleware: AuthMiddleware(validator: validator))
+    let api = router.group("v1").add(middleware: AuthMiddleware(validator: validator, plexURL: configuration.plexURL))
     api.get("info") { _, _ in
         try json(InfoResponse(version: helperVersion, plexPath: configuration.plexPath, pathTemplate: configuration.pathTemplate))
     }

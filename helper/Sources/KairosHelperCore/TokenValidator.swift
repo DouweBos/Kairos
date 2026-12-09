@@ -7,8 +7,15 @@ import AsyncHTTPClient
 import Foundation
 import NIOCore
 
+public enum TokenVerdict: Sendable, Equatable {
+    case allowed
+    case rejected
+    case noPhotoLibrary
+    case plexUnreachable
+}
+
 public protocol TokenValidating: Sendable {
-    func isAllowed(token: String) async -> Bool
+    func verdict(for token: String) async -> TokenVerdict
 }
 
 /// Allows a token that can list this server's libraries and sees at least one photo library.
@@ -23,22 +30,23 @@ public actor PlexTokenValidator: TokenValidating {
         self.client = client
     }
 
-    public func isAllowed(token: String) async -> Bool {
-        if let expiry = cache[token], expiry > .now { return true }
+    public func verdict(for token: String) async -> TokenVerdict {
+        if let expiry = cache[token], expiry > .now { return .allowed }
         var request = HTTPClientRequest(url: plexURL.appending(path: "library/sections").absoluteString)
         request.headers.add(name: "X-Plex-Token", value: token)
         request.headers.add(name: "Accept", value: "application/json")
+        let body: ByteBuffer
         do {
             let response = try await client.execute(request, timeout: .seconds(10))
-            guard response.status == .ok else { return false }
-            let body = try await response.body.collect(upTo: 4 << 20)
-            let sections = try JSONDecoder().decode(Sections.self, from: Data(buffer: body))
-            guard sections.MediaContainer.Directory?.contains(where: { $0.type == "photo" }) == true else { return false }
-            cache[token] = .now.addingTimeInterval(lifetime)
-            return true
+            guard response.status == .ok else { return .rejected }
+            body = try await response.body.collect(upTo: 4 << 20)
         } catch {
-            return false
+            return .plexUnreachable
         }
+        guard let sections = try? JSONDecoder().decode(Sections.self, from: Data(buffer: body)) else { return .rejected }
+        guard sections.MediaContainer.Directory?.contains(where: { $0.type == "photo" }) == true else { return .noPhotoLibrary }
+        cache[token] = .now.addingTimeInterval(lifetime)
+        return .allowed
     }
 
     // swiftlint:disable:next identifier_name

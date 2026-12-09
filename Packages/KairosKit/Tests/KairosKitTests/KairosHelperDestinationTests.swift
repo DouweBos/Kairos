@@ -68,4 +68,17 @@ struct KairosHelperDestinationTests {
         #expect(KairosHelperDestination.key(for: iPhone) == KairosHelperDestination.key(for: iPad))
         #expect(KairosHelperDestination.key(for: iPhone).count == 40)
     }
+
+    @Test func connectShowsTheHelpersReason() async {
+        struct Refusing: PlexTransport {
+            func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+                (Data(#"{"error":"This Plex server has no Photos library yet."}"#.utf8),
+                 HTTPURLResponse(url: request.url!, statusCode: 403, httpVersion: nil, headerFields: nil)!)
+            }
+        }
+        await #expect(throws: KairosError.helperRefused(message: "This Plex server has no Photos library yet.")) {
+            _ = try await KairosHelperDestination.connect(to: URL(string: "http://helper:7459")!, token: "t", deviceName: "Test",
+                                                          server: MockPlexServerClient(), transport: Refusing())
+        }
+    }
 }

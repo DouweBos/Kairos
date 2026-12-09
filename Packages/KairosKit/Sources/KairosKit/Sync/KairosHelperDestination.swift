@@ -25,7 +25,16 @@ public struct KairosHelperDestination: CameraUploadDestination {
     /// Checks the helper answers and accepts this token before anything is uploaded.
     public static func connect(to baseURL: URL, token: String, deviceName: String, server: any PlexServerClientProtocol,
                                transport: any PlexTransport = URLSessionTransport()) async throws -> KairosHelperDestination {
-        let info = try await transport.json(KairosHelperInfo.self, url: baseURL.appending(path: "v1/info"), headers: ["X-Plex-Token": token])
+        var request = URLRequest(url: baseURL.appending(path: "v1/info"), timeoutInterval: 15)
+        request.setValue(token, forHTTPHeaderField: "X-Plex-Token")
+        let (data, response) = try await transport.data(for: request)
+        guard (200..<300).contains(response.statusCode) else {
+            if let refusal = try? JSONDecoder().decode(HelperRefusal.self, from: data) {
+                throw KairosError.helperRefused(message: refusal.error)
+            }
+            throw KairosError.http(status: response.statusCode)
+        }
+        guard let info = try? JSONDecoder().decode(KairosHelperInfo.self, from: data) else { throw KairosError.invalidResponse }
         return KairosHelperDestination(baseURL: baseURL, serverID: server.server.id, token: token, deviceName: deviceName,
                                        transport: transport, server: server, info: info)
     }
@@ -71,6 +80,8 @@ public struct KairosHelperDestination: CameraUploadDestination {
         guard let plexPath = info.plexPath, let server else { return }
         _ = try? await server.scan(path: plexPath)
     }
+
+    private struct HelperRefusal: Decodable { let error: String }
 
     private var headers: [String: String] { ["X-Plex-Token": token, "Accept": "application/json"] }
 
