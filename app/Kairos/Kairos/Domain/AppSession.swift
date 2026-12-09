@@ -15,6 +15,8 @@ final class AppSession {
         case awaitingPin(PlexPin)
         case choosingServer([PlexServer])
         case connecting
+        /// Reconnecting a saved session: the tabs show while the server loads, the way Photos opens straight to the grid.
+        case restoring
         case ready
     }
 
@@ -48,6 +50,7 @@ final class AppSession {
         self.localLibrary = localLibrary
         self.destination = destination
         self.connectHelper = connectHelper
+        phase = token == nil ? .signedOut : .restoring
     }
 
     static func live() -> AppSession {
@@ -71,6 +74,7 @@ final class AppSession {
                                  localLibrary: MockLocalPhotoLibrary(), destination: { _ in destination },
                                  connectHelper: { _, _ in destination })
         session.isMock = true
+        session.phase = session.token == nil ? .signedOut : .restoring
         return session
     }
 
@@ -116,7 +120,7 @@ final class AppSession {
     }
 
     func choose(_ server: PlexServer) async {
-        phase = .connecting
+        if phase != .restoring { phase = .connecting }
         errorMessage = nil
         do {
             let client = try await connect(server)

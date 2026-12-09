@@ -12,7 +12,7 @@ struct RootView: View {
     var body: some View {
         Group {
             switch session.phase {
-            case .ready:
+            case .ready, .restoring:
                 tabs
             case .signedOut, .awaitingPin, .choosingServer, .connecting:
                 SignInView()
@@ -63,6 +63,10 @@ struct RootView: View {
             .environment(library)
             .environment(albums)
             .environment(sync)
+        } else {
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Theme.background)
         }
     }
 }

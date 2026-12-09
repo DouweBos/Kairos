@@ -13,6 +13,11 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>Background</string>
+	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Kairos backs up your photos to the Kairos Helper on your home network.</string>
 </dict>

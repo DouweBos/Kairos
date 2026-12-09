@@ -35,7 +35,7 @@ struct SignInView: View {
     @ViewBuilder
     private var content: some View {
         switch session.phase {
-        case .signedOut, .ready:
+        case .signedOut, .restoring, .ready:
             welcome
         case .awaitingPin(let pin):
             pinEntry(pin)
