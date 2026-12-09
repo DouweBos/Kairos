@@ -8,5 +8,12 @@
 	<string>H8/A4SE8h+u5yLov74FjjP5w4dSAEeNNfyZgvnn/beg=</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Kairos backs up your photos to the Kairos Helper on your home network.</string>
 </dict>
 </plist>
