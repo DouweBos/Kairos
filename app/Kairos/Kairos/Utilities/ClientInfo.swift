@@ -3,9 +3,12 @@
 
 import Foundation
 import KairosKit
+#if os(iOS)
+import UIKit
+#endif
 
 extension PlexClientInfo {
-    static let kairos: PlexClientInfo = {
+    @MainActor static let kairos: PlexClientInfo = {
         let key = "plexClientIdentifier"
         let identifier = UserDefaults.standard.string(forKey: key) ?? UUID().uuidString
         UserDefaults.standard.set(identifier, forKey: key)
@@ -19,9 +22,12 @@ extension PlexClientInfo {
                               deviceName: deviceName, clientIdentifier: identifier)
     }()
 
-    // Upload folders are named after it, so drop the network suffix.
-    private static var deviceName: String {
-        let host = ProcessInfo.processInfo.hostName
-        return host.hasSuffix(".local") ? String(host.dropLast(6)) : host
+    // Not ProcessInfo.hostName: it blocks on a DNS lookup, which got the app killed at launch on iOS.
+    @MainActor private static var deviceName: String {
+        #if os(macOS)
+        Host.current().localizedName ?? "Mac"
+        #else
+        UIDevice.current.name
+        #endif
     }
 }
