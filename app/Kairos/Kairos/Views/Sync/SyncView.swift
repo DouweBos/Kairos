@@ -118,7 +118,7 @@ private struct LocalThumbnail: View {
             if let image {
                 Image(decorative: image, scale: 1).resizable().scaledToFill()
             } else {
-                GeneratedArtwork(seed: asset.id)
+                Theme.placeholder
             }
         }
         .overlay(alignment: .bottomTrailing) {
@@ -144,8 +144,7 @@ private struct BackupRing: View {
                 Circle().stroke(Theme.track, lineWidth: 14)
                 Circle()
                     .trim(from: 0, to: fraction)
-                    .stroke(AngularGradient(colors: [Theme.accent.opacity(0.6), Theme.accent], center: .center),
-                            style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                    .stroke(Theme.accent, style: StrokeStyle(lineWidth: 14, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(.smooth(duration: 0.6), value: fraction)
                 VStack(spacing: 2) {

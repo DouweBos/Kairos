@@ -9,6 +9,8 @@ enum Theme {
     static let background = Color(.background)
     static let surface = Color(.surface)
     static let surfaceRaised = Color(.surfaceRaised)
+    /// Where a photo will be while it loads: flat gray, as in Photos.
+    static let placeholder = Color(.placeholder)
     static let border = Color(.border)
     static let textPrimary = Color(.textPrimary)
     static let textSecondary = Color(.textSecondary)

@@ -16,7 +16,7 @@ struct ZoomablePhoto: View {
     @State private var settledOffset: CGSize = .zero
 
     var body: some View {
-        RemoteImage(url: url, seed: item.id, maxPixelSize: 2560, contentMode: .fit)
+        RemoteImage(url: url, seed: item.id, maxPixelSize: 2560, contentMode: .fit, showsPlaceholder: false)
             .aspectRatio(item.aspectRatio, contentMode: .fit)
             .scaleEffect(scale)
             .offset(offset)
