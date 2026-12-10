@@ -12,7 +12,6 @@ enum CollectionRoute: Hashable {
 }
 
 struct CollectionsView: View {
-    @Environment(AppSession.self) private var session
     @Environment(LibraryViewModel.self) private var library
     @Environment(AlbumsViewModel.self) private var albums
     @Environment(SyncViewModel.self) private var sync
@@ -43,18 +42,7 @@ struct CollectionsView: View {
             .padding(.vertical, Theme.Spacing.lg)
         }
         .background(Theme.background)
-        .navigationTitle("Collections")
-        .modifier(NavigationSubtitle(text: sync.statusLine))
-        #if os(iOS)
-        .toolbarTitleDisplayMode(.inlineLarge)
-        #endif
-        .toolbar {
-            ToolbarItem {
-                Button(action: session.showAccount) {
-                    Label("Account", systemImage: "person.crop.circle")
-                }
-            }
-        }
+        .photosHeader("Collections", subtitle: sync.statusLine)
         .navigationDestination(for: CollectionRoute.self) { route in
             switch route {
             case .favorites: PhotoCollectionView(title: "Favorites", items: library.timeline.filter(\.isFavorite))

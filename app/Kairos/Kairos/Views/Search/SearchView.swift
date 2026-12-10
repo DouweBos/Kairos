@@ -9,7 +9,9 @@ import SwiftUI
 struct SearchView: View {
     @Environment(LibraryViewModel.self) private var library
     @Environment(PhotoViewerModel.self) private var viewer
-    @State private var query = ""
+    @Environment(AppSession.self) private var session
+
+    private var query: String { session.searchQuery }
 
     var body: some View {
         Group {
@@ -27,7 +29,6 @@ struct SearchView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.background)
         .navigationTitle("Search")
-        .searchable(text: $query, prompt: "Places, months, years")
     }
 
     private var results: [PhotoItem] {
@@ -53,7 +54,7 @@ struct SearchView: View {
             if !places.isEmpty {
                 Section("Places") {
                     ForEach(Array(places), id: \.name) { place in
-                        Button { query = place.name } label: {
+                        Button { session.setSearchQuery(place.name) } label: {
                             Label(place.name, systemImage: "mappin.and.ellipse")
                         }
                         .foregroundStyle(Theme.textPrimary)

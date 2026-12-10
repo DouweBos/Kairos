@@ -39,15 +39,17 @@ struct RootView: View {
             Tab(AppTab.collections.title, systemImage: AppTab.collections.systemImage, value: AppTab.collections) {
                 content { CollectionsView() }
             }
+            Tab(AppTab.account.title, systemImage: AppTab.account.systemImage, value: AppTab.account) {
+                content { AccountView() }
+            }
             Tab(value: AppTab.search, role: .search) {
                 content { SearchView() }
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        // On the TabView rather than the Search tab, so iOS 26 gives Search its own circle beside the tab bar.
+        .searchable(text: Binding(get: { session.searchQuery }, set: session.setSearchQuery), prompt: "Places, months, years")
         .environment(session.viewer)
-        .sheet(isPresented: Binding(get: { session.isShowingAccount }, set: { if !$0 { session.hideAccount() } })) {
-            if let sync = session.sync { AccountView().environment(sync) }
-        }
         #if os(macOS)
         // The lightbox owns the whole window, title bar included.
         .toolbarVisibility(session.viewer.isPresented ? .hidden : .automatic, for: .windowToolbar)

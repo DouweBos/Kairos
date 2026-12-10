@@ -3,9 +3,9 @@
 
 import Foundation
 
-/// Photos' three tabs. Uploads and Settings sit behind the account button in Collections.
+/// Photos' tabs, plus Account for backup and settings.
 enum AppTab: String, CaseIterable, Identifiable {
-    case library, collections, search
+    case library, collections, account, search
 
     var id: String { rawValue }
 
@@ -13,6 +13,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .library: "Library"
         case .collections: "Collections"
+        case .account: "Account"
         case .search: "Search"
         }
     }
@@ -21,6 +22,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .library: "photo.on.rectangle"
         case .collections: "rectangle.stack.fill"
+        case .account: "person.crop.circle"
         case .search: "magnifyingglass"
         }
     }

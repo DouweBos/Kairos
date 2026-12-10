@@ -41,7 +41,7 @@ xcodebuild -project Kairos.xcodeproj -scheme Kairos -derivedDataPath build -dest
 
 For local builds without a paid account, append `CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=`.
 
-Dev launch flags: `-KairosMockServer YES` runs against an in-memory server with four years of fixture photos, albums and places (no plex.tv). `-KairosSignedOut YES` starts the mock at sign-in. `-KairosTab library|collections|search` picks the tab. `-KairosScale years|months|all` picks the library scale. `-KairosOpenPhoto <index>` opens the viewer on that timeline photo. `-KairosAction <KairosAction rawValue>` (e.g. `syncNow`) runs once signed in. `-KairosAppearance dark|light` forces an appearance.
+Dev launch flags: `-KairosMockServer YES` runs against an in-memory server with four years of fixture photos, albums and places (no plex.tv). `-KairosSignedOut YES` starts the mock at sign-in. `-KairosTab library|collections|account|search` picks the tab. `-KairosScale years|months|all` picks the library scale. `-KairosOpenPhoto <index>` opens the viewer on that timeline photo. `-KairosAction <KairosAction rawValue>` (e.g. `syncNow`) runs once signed in. `-KairosAppearance dark|light` forces an appearance.
 
 Never upload to, rate or delete from a real Plex server or photo library while testing. Use the mock server, and a scratch dir under `/tmp` for files.
 

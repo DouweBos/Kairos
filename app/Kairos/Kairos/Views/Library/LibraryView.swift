@@ -28,10 +28,8 @@ struct LibraryView: View {
                 }
             }
             .animation(.snappy(duration: 0.3), value: viewModel.scale)
-            .navigationTitle("Library")
-            .modifier(NavigationSubtitle(text: viewModel.scale == .all ? viewModel.visibleDates : nil))
+            .photosHeader("Library", subtitle: viewModel.scale == .all ? viewModel.visibleDates : nil)
             #if os(iOS)
-            .toolbarTitleDisplayMode(.inlineLarge)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             #endif
             .toolbar {
@@ -121,23 +119,12 @@ private struct LibraryOptionsMenu: View {
     }
 }
 
-/// Photos' date range under the title; the API arrived with iOS 26.
-struct NavigationSubtitle: ViewModifier {
-    let text: String?
-
-    func body(content: Content) -> some View {
-        if #available(iOS 26, macOS 26, *) {
-            content.navigationSubtitle(text ?? "")
-        } else {
-            content
-        }
-    }
-}
-
 #Preview {
     let viewModel = LibraryViewModel(client: MockPlexServerClient())
     NavigationStack { LibraryView() }
         .environment(viewModel)
         .environment(PhotoViewerModel())
+        .environment(SyncViewModel(serverID: MockData.server.id, localLibrary: MockLocalPhotoLibrary(),
+                                   destination: MockCameraUploadDestination()))
         .task { await viewModel.refresh() }
 }

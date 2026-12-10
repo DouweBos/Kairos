@@ -9,6 +9,7 @@ import SwiftUI
 struct AllPhotosView: View {
     @Environment(LibraryViewModel.self) private var viewModel
     @Environment(PhotoViewerModel.self) private var viewer
+    @Environment(SyncViewModel.self) private var sync
     @State private var position = ScrollPosition(edge: .bottom)
     @State private var geometry: ScrollGeometry?
     /// Where the pinch was, as a fraction of the content, so the grid can settle back under the fingers.
@@ -88,7 +89,11 @@ struct AllPhotosView: View {
             Text("\(viewModel.timeline.count.formatted()) Photos & Videos")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
-            Text(viewModel.serverName).font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
+            // Where Photos shows iCloud sync status.
+            Text([viewModel.serverName, sync.statusLine].compactMap { $0 }.joined(separator: " \u{00B7} "))
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.textSecondary)
+                .contentTransition(.numericText())
         }
         .padding(.top, Theme.Spacing.xl)
         .padding(.bottom, 96)

@@ -27,7 +27,7 @@ final class AppSession {
     let viewer = PhotoViewerModel()
     private(set) var sync: SyncViewModel?
     private(set) var selectedTab: AppTab = LaunchOptions.tab ?? .library
-    private(set) var isShowingAccount = false
+    private(set) var searchQuery = ""
 
     private let accountService: any PlexAccountServiceProtocol
     private let connect: (PlexServer) async throws -> any PlexServerClientProtocol
@@ -167,12 +167,8 @@ final class AppSession {
         selectedTab = tab
     }
 
-    func showAccount() {
-        isShowingAccount = true
-    }
-
-    func hideAccount() {
-        isShowingAccount = false
+    func setSearchQuery(_ query: String) {
+        searchQuery = query
     }
 
     func handle(_ action: KairosAction) async {
