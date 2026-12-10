@@ -84,6 +84,10 @@ struct PlexClientTests {
         #expect(page.items[0].original == "/library/parts/10/file.jpg")
         #expect(transport.requests.last?.value(forHTTPHeaderField: "X-Plex-Container-Size") == "2")
         #expect(client.thumbnailURL(for: page.items[0], size: 300)?.path == "/photo/:/transcode")
+
+        _ = try await client.recentlyAdded(in: libraries[0], count: 50)
+        #expect(transport.requests.last?.url?.query?.contains("sort=addedAt:desc") == true)
+        #expect(transport.requests.last?.value(forHTTPHeaderField: "X-Plex-Container-Start") == "0")
     }
 
     @Test func scanTargetsTheLibraryThatReadsThePath() async throws {

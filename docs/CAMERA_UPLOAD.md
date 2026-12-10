@@ -1,6 +1,6 @@
 # Camera upload
 
-Plex Media Server can't receive uploads, so Kairos backs up through the **Kairos Helper** (`helper/`). This small container runs next to Plex, writes files into a folder of a Plex photo library, and Kairos then asks Plex to scan that folder. `KairosHelperDestination` is the app's side of it. Photos are keyed by their iCloud cloud identifier, so the same photo from several devices is stored once. See `helper/README.md` for setup and the API.
+Plex Media Server can't receive uploads, so Kairos backs up through the **Kairos Helper** (`helper/`). This small container runs next to Plex, writes files into a folder of a Plex photo library, and Kairos asks Plex to scan that folder every 25 uploads and at the end of a run, so the library fills in while it backs up. `KairosHelperDestination` is the app's side of it. Photos are keyed by their iCloud cloud identifier, so the same photo from several devices is stored once. See `helper/README.md` for setup and the API.
 
 ## Why
 

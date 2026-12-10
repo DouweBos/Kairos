@@ -103,3 +103,43 @@ struct MockSessionSyncTests {
         #expect(sync.pending.count == MockData.localAssets.count)
     }
 }
+
+/// A server whose library grows while the test runs, as Plex's does while a backup is scanned in.
+private final class GrowingServer: PlexServerClientProtocol, @unchecked Sendable {
+    let server = MockData.server
+    var all: [PhotoItem]
+    init(_ items: [PhotoItem]) { all = items }
+
+    func photoLibraries() async throws -> [PhotoLibrary] { MockData.libraries }
+    func items(in library: PhotoLibrary, start: Int, size: Int) async throws -> PhotoPage {
+        PhotoPage(items: Array(all.dropFirst(start).prefix(size)), start: start, totalSize: all.count)
+    }
+    func recentlyAdded(in library: PhotoLibrary, count: Int) async throws -> PhotoPage {
+        PhotoPage(items: Array(all.reversed().prefix(count)), start: 0, totalSize: all.count)
+    }
+    func albums(in library: PhotoLibrary) async throws -> [PhotoItem] { [] }
+    func children(of album: PhotoItem) async throws -> [PhotoItem] { [] }
+    func scan(path: String) async throws -> Bool { true }
+    func thumbnailURL(for item: PhotoItem, size: Int) -> URL? { nil }
+    func imageURL(for item: PhotoItem, maxPixelSize: Int) -> URL? { nil }
+}
+
+@MainActor
+struct LibraryArrivalsTests {
+    private func photo(_ id: Int) -> PhotoItem {
+        PhotoItem(id: "\(id)", kind: .photo, title: "\(id)", thumb: nil, takenAt: Date(timeIntervalSince1970: Double(id) * 86_400))
+    }
+
+    @Test func newUploadsJoinTheTimelineWithoutAReload() async {
+        let server = GrowingServer((1...5).map(photo))
+        let library = LibraryViewModel(client: server)
+        await library.refresh()
+        #expect(library.items.count == 5)
+
+        server.all += [photo(6), photo(7)]
+        await library.pickUpNewItems()
+        #expect(library.items.map(\.id).suffix(2) == ["7", "6"])
+        #expect(library.totalCount == 7)
+        #expect(library.timeline.map(\.id).suffix(2) == ["6", "7"])
+    }
+}

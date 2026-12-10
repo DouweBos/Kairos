@@ -76,6 +76,7 @@ final class LibraryViewModel {
 
     let client: any PlexServerClientProtocol
     @ObservationIgnored private var loadTask: Task<Void, Never>?
+    @ObservationIgnored private var arrivalsTask: Task<Void, Never>?
     private let pageSize = 200
 
     #if os(macOS)
@@ -161,6 +162,34 @@ final class LibraryViewModel {
 
     func thumbnailURL(for item: PhotoItem, size: Int = 360) -> URL? {
         client.thumbnailURL(for: item, size: size)
+    }
+
+    /// Plex scans in the background, so new uploads are looked for a few times after it's asked to.
+    func watchForNewItems() {
+        arrivalsTask?.cancel()
+        arrivalsTask = Task {
+            for delay in [3, 10, 30] {
+                try? await Task.sleep(for: .seconds(delay))
+                guard !Task.isCancelled else { return }
+                await pickUpNewItems()
+            }
+        }
+    }
+
+    /// Adds what Plex added since the last load, without reloading the whole timeline.
+    func pickUpNewItems() async {
+        guard let library = selectedLibrary, !isLoading else { return }
+        guard let page = try? await client.recentlyAdded(in: library, count: pageSize),
+              selectedLibrary == library, !isLoading, page.totalSize != totalCount else { return }
+        let known = Set(items.map(\.id))
+        let arrivals = page.items.filter { !known.contains($0.id) }
+        totalCount = page.totalSize
+        if items.count + arrivals.count < page.totalSize {
+            // More arrived than one page holds, or Plex ignored the sort; a full load catches up either way.
+            await load(library)
+        } else if !arrivals.isEmpty {
+            items += arrivals
+        }
     }
 
     func dismissError() {

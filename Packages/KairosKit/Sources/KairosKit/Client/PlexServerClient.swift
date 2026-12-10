@@ -9,6 +9,8 @@ public protocol PlexServerClientProtocol: Sendable {
     var server: PlexServer { get }
     func photoLibraries() async throws -> [PhotoLibrary]
     func items(in library: PhotoLibrary, start: Int, size: Int) async throws -> PhotoPage
+    /// The `count` items Plex added last, newest first; `totalSize` is the whole library.
+    func recentlyAdded(in library: PhotoLibrary, count: Int) async throws -> PhotoPage
     func albums(in library: PhotoLibrary) async throws -> [PhotoItem]
     func children(of album: PhotoItem) async throws -> [PhotoItem]
     /// Asks the server to scan `path` in whichever photo library reads it; false when none does.
@@ -52,11 +54,20 @@ public struct PlexServerClient: PlexServerClientProtocol {
     }
 
     public func items(in library: PhotoLibrary, start: Int, size: Int) async throws -> PhotoPage {
+        try await timeline(of: library, start: start, size: size)
+    }
+
+    public func recentlyAdded(in library: PhotoLibrary, count: Int) async throws -> PhotoPage {
+        try await timeline(of: library, start: 0, size: count, sort: "addedAt:desc")
+    }
+
+    private func timeline(of library: PhotoLibrary, start: Int, size: Int, sort: String? = nil) async throws -> PhotoPage {
         let headers = ["X-Plex-Container-Start": String(start), "X-Plex-Container-Size": String(size)]
         // Plex's timeline query: every photo in the section, however deep. Without clusterZoomLevel, type=13 returns
         // only photos at the top level, and no type returns only the top folders.
-        let query = [URLQueryItem(name: "type", value: "13"), URLQueryItem(name: "clusterZoomLevel", value: "1"),
+        var query = [URLQueryItem(name: "type", value: "13"), URLQueryItem(name: "clusterZoomLevel", value: "1"),
                      URLQueryItem(name: "includeGeolocation", value: "1")]
+        if let sort { query.append(URLQueryItem(name: "sort", value: sort)) }
         let response = try await get(ItemsContainer.self, path: "library/sections/\(library.id)/all", query: query, headers: headers)
         let container = response.MediaContainer
         let items = (container.Metadata ?? []).compactMap(\.item)

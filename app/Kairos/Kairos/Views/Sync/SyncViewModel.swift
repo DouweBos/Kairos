@@ -21,6 +21,8 @@ final class SyncViewModel {
 
     private(set) var helperURL: URL?
     private(set) var isConnecting = false
+    /// Called each time Plex has been asked to scan new uploads, so the library can pick them up.
+    @ObservationIgnored var didAskPlexToScan: (() -> Void)?
 
     let serverID: String
     /// Where the helper probably runs: the Plex server's own LAN address.
@@ -155,7 +157,10 @@ final class SyncViewModel {
                     ledger.record(asset, on: serverID)
                     sent += 1
                     progress = (sent, batch.count)
-                    if sent.isMultiple(of: 25) { saveLedger() }
+                    if sent.isMultiple(of: 25) {
+                        saveLedger()
+                        Task { await self.askPlexToScan(destination) }
+                    }
                     startNext()
                 case .failure(let error):
                     // One failure stops the run; what's in flight finishes or is cancelled, and the rest stays pending.
@@ -166,8 +171,14 @@ final class SyncViewModel {
             }
         }
         saveLedger()
-        if sent > 0 { await destination.finishBatch() }
+        if sent > 0 { await askPlexToScan(destination) }
         await refresh()
+    }
+
+    /// Scans as the run goes, not only at its end, so new photos show up in the library while backing up.
+    private func askPlexToScan(_ destination: any CameraUploadDestination) async {
+        await destination.finishBatch()
+        didAskPlexToScan?()
     }
 
     private static let parallelUploads = 3

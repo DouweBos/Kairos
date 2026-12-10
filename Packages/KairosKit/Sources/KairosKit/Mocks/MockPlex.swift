@@ -82,6 +82,11 @@ public struct MockPlexServerClient: PlexServerClientProtocol {
         return PhotoPage(items: page, start: start, totalSize: allItems.count)
     }
 
+    public func recentlyAdded(in library: PhotoLibrary, count: Int) async throws -> PhotoPage {
+        let newest = allItems.sorted { ($0.addedAt ?? .distantPast) > ($1.addedAt ?? .distantPast) }
+        return PhotoPage(items: Array(newest.prefix(count)), start: 0, totalSize: allItems.count)
+    }
+
     public func albums(in library: PhotoLibrary) async throws -> [PhotoItem] { allAlbums }
 
     public func children(of album: PhotoItem) async throws -> [PhotoItem] {

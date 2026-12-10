@@ -8,7 +8,7 @@ import Foundation
 public protocol CameraUploadDestination: Sendable {
     var serverID: String { get }
     func upload(_ asset: LocalAsset, fileURL: URL) async throws
-    /// Runs once after a sync sends anything, e.g. to have Plex scan the new files.
+    /// Runs every few uploads and at the end of a sync, e.g. to have Plex scan the new files.
     func finishBatch() async
 }
 
