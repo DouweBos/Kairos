@@ -94,6 +94,12 @@ public struct MockPlexServerClient: PlexServerClientProtocol {
         return Array(allItems.dropFirst(offset * 40).prefix(album.childCount ?? 12))
     }
 
+    public func details(of item: PhotoItem) async throws -> PhotoDetails {
+        PhotoDetails(make: "Apple", model: "iPhone 14 Pro", aperture: "f/1.78", exposure: "1/89", iso: "250",
+                     fileSize: 2_200_000, format: "jpeg")
+    }
+
+    public func setFavorite(_ isFavorite: Bool, for item: PhotoItem) async throws {}
     public func scan(path: String) async throws -> Bool { true }
     public func thumbnailURL(for item: PhotoItem, size: Int) -> URL? { nil }
     public func imageURL(for item: PhotoItem, maxPixelSize: Int) -> URL? { nil }

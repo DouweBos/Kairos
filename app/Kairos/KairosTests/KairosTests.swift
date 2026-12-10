@@ -119,6 +119,8 @@ private final class GrowingServer: PlexServerClientProtocol, @unchecked Sendable
     }
     func albums(in library: PhotoLibrary) async throws -> [PhotoItem] { [] }
     func children(of album: PhotoItem) async throws -> [PhotoItem] { [] }
+    func details(of item: PhotoItem) async throws -> PhotoDetails { PhotoDetails() }
+    func setFavorite(_ isFavorite: Bool, for item: PhotoItem) async throws {}
     func scan(path: String) async throws -> Bool { true }
     func thumbnailURL(for item: PhotoItem, size: Int) -> URL? { nil }
     func imageURL(for item: PhotoItem, maxPixelSize: Int) -> URL? { nil }
@@ -141,5 +143,19 @@ struct LibraryArrivalsTests {
         #expect(library.items.map(\.id).suffix(2) == ["7", "6"])
         #expect(library.totalCount == 7)
         #expect(library.timeline.map(\.id).suffix(2) == ["6", "7"])
+    }
+}
+
+@MainActor
+struct ViewerFavoriteTests {
+    @Test func favoritingReachesTheLibrary() async {
+        let viewer = PhotoViewerModel()
+        let item = MockData.items[0].withFavorite(false)
+        var changed: PhotoItem?
+        viewer.didChangeFavorite = { changed = $0 }
+        viewer.present(item, in: [item], client: MockPlexServerClient())
+        await viewer.toggleFavorite()
+        #expect(viewer.current?.isFavorite == true)
+        #expect(changed?.id == item.id && changed?.isFavorite == true)
     }
 }

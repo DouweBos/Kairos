@@ -13,6 +13,9 @@ public protocol PlexServerClientProtocol: Sendable {
     func recentlyAdded(in library: PhotoLibrary, count: Int) async throws -> PhotoPage
     func albums(in library: PhotoLibrary) async throws -> [PhotoItem]
     func children(of album: PhotoItem) async throws -> [PhotoItem]
+    func details(of item: PhotoItem) async throws -> PhotoDetails
+    /// Plex keeps favorites as a full rating.
+    func setFavorite(_ isFavorite: Bool, for item: PhotoItem) async throws
     /// Asks the server to scan `path` in whichever photo library reads it; false when none does.
     func scan(path: String) async throws -> Bool
     func thumbnailURL(for item: PhotoItem, size: Int) -> URL?
@@ -87,6 +90,23 @@ public struct PlexServerClient: PlexServerClientProtocol {
         return (response.MediaContainer.Metadata ?? []).compactMap(\.item)
     }
 
+    public func details(of item: PhotoItem) async throws -> PhotoDetails {
+        let response = try await get(ItemsContainer.self, path: "library/metadata/\(item.id)")
+        return response.MediaContainer.Metadata?.first?.details ?? PhotoDetails()
+    }
+
+    public func setFavorite(_ isFavorite: Bool, for item: PhotoItem) async throws {
+        var request = URLRequest(url: baseURL.appending(path: ":/rate").appending(queryItems: [
+            URLQueryItem(name: "key", value: item.id),
+            URLQueryItem(name: "identifier", value: "com.plexapp.plugins.library"),
+            URLQueryItem(name: "rating", value: isFavorite ? "10" : "-1"),
+        ]))
+        request.httpMethod = "PUT"
+        client.headers(token: server.accessToken).forEach { request.setValue($1, forHTTPHeaderField: $0) }
+        let (_, response) = try await transport.data(for: request)
+        guard (200..<300).contains(response.statusCode) else { throw KairosError.http(status: response.statusCode) }
+    }
+
     public func scan(path: String) async throws -> Bool {
         let folder = path.hasSuffix("/") ? path : path + "/"
         guard let library = try await photoLibraries().first(where: { library in
@@ -154,9 +174,18 @@ struct ItemsContainer: Decodable {
         struct Part: Decodable {
             let key: String?
             let orientation: Int?
+            let size: Int64?
+            let container: String?
         }
         let width: Int?
         let height: Int?
+        let make: String?
+        let model: String?
+        let lens: String?
+        let aperture: String?
+        let exposure: String?
+        let iso: String?
+        let container: String?
         let Part: [Part]?
     }
 
@@ -209,6 +238,14 @@ struct ItemsContainer: Decodable {
                              isFavorite: (userRating ?? 0) >= 10, childCount: leafCount ?? childCount,
                              location: Geolocation?.first?.location, addedAt: addedAt.map(Date.init(timeIntervalSince1970:)),
                              takenAtHasTime: taken?.hasTime ?? false)
+        }
+
+        var details: PhotoDetails {
+            let media = Media?.first
+            let part = media?.Part?.first
+            return PhotoDetails(make: media?.make, model: media?.model, lens: media?.lens, aperture: media?.aperture,
+                                exposure: media?.exposure, iso: media?.iso, fileSize: part?.size,
+                                format: part?.container ?? media?.container)
         }
 
         /// Plex only keeps the capture day. Part keys embed the file's modification time

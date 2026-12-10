@@ -60,6 +60,12 @@ public struct PhotoItem: Sendable, Hashable, Identifiable {
         self.location = location
     }
 
+    public func withFavorite(_ isFavorite: Bool) -> PhotoItem {
+        PhotoItem(id: id, kind: kind, title: title, thumb: thumb, original: original, takenAt: takenAt, pixelSize: pixelSize,
+                  duration: duration, isFavorite: isFavorite, childCount: childCount, location: location, addedAt: addedAt,
+                  takenAtHasTime: takenAtHasTime)
+    }
+
     /// Width over height; square when the server didn't say.
     public var aspectRatio: CGFloat {
         guard let pixelSize, pixelSize.height > 0 else { return 1 }

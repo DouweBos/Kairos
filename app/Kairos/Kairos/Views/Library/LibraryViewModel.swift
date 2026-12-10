@@ -192,6 +192,12 @@ final class LibraryViewModel {
         }
     }
 
+    /// Takes in a change made elsewhere, such as a favorite set in the viewer.
+    func update(_ item: PhotoItem) {
+        guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
+        items[index] = item
+    }
+
     func dismissError() {
         errorMessage = nil
     }

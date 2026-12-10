@@ -15,18 +15,41 @@ struct PhotoViewer: View {
     private var dismissProgress: CGFloat { min(abs(dismissDrag) / 300, 1) }
 
     var body: some View {
-        ZStack {
-            Theme.viewerBackground
-                .opacity(1 - dismissProgress * 0.8)
-                .ignoresSafeArea()
-            pager
-                .offset(y: dismissDrag)
-                .scaleEffect(1 - dismissProgress * 0.25)
+        GeometryReader { proxy in
+            let photoHeight = { (item: PhotoItem?) in
+                min(proxy.size.width / max(item?.aspectRatio ?? 1, 0.1), proxy.size.height * 0.55)
+            }
+            ZStack(alignment: .top) {
+                Theme.viewerBackground
+                    .opacity(1 - dismissProgress * 0.8)
+                pager(photoHeight: photoHeight)
+                    .offset(y: dismissDrag)
+                    .scaleEffect(1 - dismissProgress * 0.25)
+                if model.showsInfo, let item = model.current {
+                    ScrollView {
+                        ViewerInfoPanel(item: item, details: model.details)
+                            .padding(.horizontal, Theme.Spacing.lg)
+                            .padding(.bottom, 140)
+                    }
+                    .scrollIndicators(.hidden)
+                    .padding(.top, photoHeight(item) + Theme.Spacing.lg)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
         }
-        .overlay(alignment: .top) { if showsChrome { topBar.transition(.move(edge: .top).combined(with: .opacity)) } }
-        .overlay(alignment: .bottom) { if showsChrome { bottomBar.transition(.move(edge: .bottom).combined(with: .opacity)) } }
+        .ignoresSafeArea()
+        .overlay(alignment: .top) {
+            if showsChrome, !model.showsInfo {
+                ViewerTopBar { withAnimation(.snappy(duration: 0.25)) { model.dismiss() } }
+                    .opacity(1 - dismissProgress)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if showsChrome { bottomBar.transition(.move(edge: .bottom).combined(with: .opacity)) }
+        }
         .animation(.snappy(duration: 0.25), value: showsChrome)
-        .animation(.snappy(duration: 0.3), value: model.showsInfo)
+        .animation(.spring(duration: 0.4, bounce: 0.1), value: model.showsInfo)
         .focusable()
         .focusEffectDisabled()
         .focused($isFocused)
@@ -41,13 +64,16 @@ struct PhotoViewer: View {
         #endif
     }
 
-    private var pager: some View {
+    /// With info showing, each photo moves up into the top of the screen and the details take the rest.
+    private func pager(photoHeight: @escaping (PhotoItem?) -> CGFloat) -> some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(model.items) { item in
                     ZoomablePhoto(item: item, url: model.imageURL(for: item), onZoomChange: model.setZoomed)
+                        .frame(height: model.showsInfo ? photoHeight(item) : nil)
+                        .frame(maxHeight: .infinity, alignment: .top)
                         .containerRelativeFrame([.horizontal, .vertical])
-                        .onTapGesture { showsChrome.toggle() }
+                        .onTapGesture { if model.showsInfo { model.hideInfo() } else { showsChrome.toggle() } }
                 }
             }
             .scrollTargetLayout()
@@ -56,87 +82,44 @@ struct PhotoViewer: View {
         .scrollPosition(id: Binding(get: { model.currentID }, set: model.show))
         .scrollIndicators(.hidden)
         .scrollDisabled(model.isZoomed)
-        .ignoresSafeArea()
-        .simultaneousGesture(model.isZoomed ? nil : dismissGesture)
+        .simultaneousGesture(model.isZoomed ? nil : verticalGesture)
     }
 
-    private var dismissGesture: some Gesture {
+    /// Up shows the details and down hides them, as in Photos; down without them closes the viewer.
+    private var verticalGesture: some Gesture {
         DragGesture(minimumDistance: 20)
             .onChanged { value in
-                // Only a mostly vertical drag closes; horizontal ones page.
-                guard abs(value.translation.height) > abs(value.translation.width) * 1.5 else { return }
+                // Only a mostly vertical drag counts; horizontal ones page.
+                guard !model.showsInfo, abs(value.translation.height) > abs(value.translation.width) * 1.5,
+                      value.translation.height > 0 else { return }
                 dismissDrag = value.translation.height
             }
             .onEnded { value in
-                if abs(value.predictedEndTranslation.height) > 220 {
+                let vertical = abs(value.translation.height) > abs(value.translation.width) * 1.5
+                let predicted = value.predictedEndTranslation.height
+                if vertical, model.showsInfo, predicted > 80 {
+                    model.hideInfo()
+                } else if vertical, !model.showsInfo, predicted < -80 {
+                    showsChrome = true
+                    model.showInfo()
+                } else if dismissDrag > 0, predicted > 220 {
                     withAnimation(.snappy(duration: 0.25)) { model.dismiss() }
                 }
                 withAnimation(.spring(duration: 0.3)) { dismissDrag = 0 }
             }
     }
 
-    private var topBar: some View {
-        HStack(spacing: Theme.Spacing.md) {
-            chromeButton("xmark", label: "Close") { withAnimation(.snappy(duration: 0.25)) { model.dismiss() } }
-            Spacer()
-            if let item = model.current {
-                VStack(spacing: 1) {
-                    if let date = item.takenAt {
-                        Text(date, format: .dateTime.day().month(.wide).year()).font(.system(size: 14, weight: .semibold))
-                        if let detail = item.location?.place ?? (item.takenAtHasTime ? date.formatted(date: .omitted, time: .shortened) : nil) {
-                            Text(detail)
-                                .font(.system(size: 12))
-                                .opacity(0.8)
-                        }
-                    }
-                }
-                .foregroundStyle(Theme.onPhoto)
-                .padding(.horizontal, Theme.Spacing.md)
-                .padding(.vertical, 6)
-                .glassSurface(in: Capsule())
-            }
-            Spacer()
-            if model.current?.isFavorite == true {
-                Image(systemName: "heart.fill")
-                    .foregroundStyle(Theme.onPhoto)
-                    .frame(width: 36, height: 36)
-                    .glassSurface(in: Circle())
-                    .accessibilityLabel("Favorite")
-            }
-            chromeButton(model.showsInfo ? "info.circle.fill" : "info.circle", label: "Info", action: model.toggleInfo)
-        }
-        .padding(Theme.Spacing.md)
-        .opacity(1 - dismissProgress)
-    }
-
     private var bottomBar: some View {
         VStack(spacing: Theme.Spacing.md) {
-            if model.showsInfo, let item = model.current {
-                ViewerInfoPanel(item: item)
-                    .padding(.horizontal, Theme.Spacing.md)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            if !model.showsInfo {
+                Filmstrip(items: model.items, currentID: model.currentID, thumbnailURL: model.thumbnailURL(for:), select: model.show)
+                    .frame(maxWidth: 720)
+                    .transition(.opacity)
             }
-            Filmstrip(items: model.items, currentID: model.currentID, thumbnailURL: model.thumbnailURL(for:), select: model.show)
-                .padding(.vertical, 4)
-                .clipShape(Capsule())
-                .glassSurface(in: Capsule())
-                .frame(maxWidth: 720)
-                .padding(.horizontal, Theme.Spacing.md)
+            ViewerToolbar()
         }
-        .padding(.bottom, Theme.Spacing.md)
+        .padding(.bottom, Theme.Spacing.sm)
         .opacity(1 - dismissProgress)
-    }
-
-    private func chromeButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Theme.onPhoto)
-                .frame(width: 36, height: 36)
-                .glassSurface(in: Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 }
 

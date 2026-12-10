@@ -25,8 +25,7 @@ struct Filmstrip: View {
                             .onTapGesture { select(item.id) }
                     }
                 }
-                // Keeps the end thumbnails clear of the capsule's rounded ends.
-                .padding(.horizontal, 22)
+                .padding(.horizontal, Theme.Spacing.md)
                 .animation(.snappy(duration: 0.25), value: currentID)
             }
             .scrollIndicators(.hidden)

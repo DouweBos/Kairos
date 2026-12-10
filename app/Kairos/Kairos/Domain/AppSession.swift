@@ -134,6 +134,7 @@ final class AppSession {
                                  connectHelper: { try await connectHelper($0, client) },
                                  suggestedHelperAddress: Self.helperAddress(for: server))
             sync?.didAskPlexToScan = { [weak self] in self?.library?.watchForNewItems() }
+            viewer.didChangeFavorite = { [weak self] in self?.library?.update($0) }
             phase = .ready
             // The library mustn't wait on the camera-roll scan and helper check, so those run beside it.
             let sync = self.sync

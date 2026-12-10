@@ -103,6 +103,26 @@ struct PlexClientTests {
         #expect(try await client.scan(path: "/data/photography") == false)
     }
 
+    @Test func detailsAndFavoritesTalkToTheItem() async throws {
+        let transport = StubTransport()
+        transport.responses["/library/metadata/7"] = (200, """
+        {"MediaContainer": {"Metadata": [{"ratingKey": "7", "type": "photo", "Media": [{"aperture": "f/2.6", "exposure": "1/62",
+          "iso": "50", "make": "SAMSUNG", "model": "GT-I9195", "container": "jpeg",
+          "Part": [{"key": "/library/parts/7/0/file.jpg", "size": 2057420, "container": "jpeg"}]}]}]}}
+        """)
+        transport.responses["/:/rate"] = (200, "")
+        let client = PlexServerClient(server: MockData.server, connection: MockData.server.connections[0], client: info,
+                                      transport: transport)
+        let item = PhotoItem(id: "7", kind: .photo, title: "", thumb: nil, takenAt: nil)
+        let details = try await client.details(of: item)
+        #expect(details.camera == "Samsung GT-I9195")
+        #expect(details.iso == "50" && details.fileSize == 2_057_420)
+
+        try await client.setFavorite(true, for: item)
+        #expect(transport.requests.last?.httpMethod == "PUT")
+        #expect(transport.requests.last?.url?.query?.contains("rating=10") == true)
+    }
+
     @Test func captureTimeComesFromThePartWhenItMatchesTheDay() throws {
         let modified = try #require(Calendar.current.date(from: DateComponents(year: 2015, month: 9, day: 23, hour: 23, minute: 34)))
         let key = "/library/parts/83146/\(Int(modified.timeIntervalSince1970))/file.jpg"

@@ -24,6 +24,9 @@ enum Theme {
     /// Behind a photo in the viewer: black in both appearances, like a lightbox.
     static let viewerBackground = Color(.viewerBackground)
     static let onPhoto = Color.white
+    /// The viewer's info cards and their secondary text sit on its black, whatever the appearance.
+    static let viewerCard = onPhoto.opacity(0.1)
+    static let viewerSecondary = onPhoto.opacity(0.6)
     static let photoScrim = LinearGradient(colors: [.clear, viewerBackground.opacity(0.65)], startPoint: .center, endPoint: .bottom)
 
     static let selectionFill = accent.opacity(0.16)
