@@ -53,8 +53,11 @@ public struct PlexServerClient: PlexServerClientProtocol {
 
     public func items(in library: PhotoLibrary, start: Int, size: Int) async throws -> PhotoPage {
         let headers = ["X-Plex-Container-Start": String(start), "X-Plex-Container-Size": String(size)]
-        let response = try await get(ItemsContainer.self, path: "library/sections/\(library.id)/all",
-                                     query: [URLQueryItem(name: "includeGeolocation", value: "1")], headers: headers)
+        // Plex's timeline query: every photo in the section, however deep. Without clusterZoomLevel, type=13 returns
+        // only photos at the top level, and no type returns only the top folders.
+        let query = [URLQueryItem(name: "type", value: "13"), URLQueryItem(name: "clusterZoomLevel", value: "1"),
+                     URLQueryItem(name: "includeGeolocation", value: "1")]
+        let response = try await get(ItemsContainer.self, path: "library/sections/\(library.id)/all", query: query, headers: headers)
         let container = response.MediaContainer
         let items = (container.Metadata ?? []).compactMap(\.item)
         return PhotoPage(items: items, start: start, totalSize: container.totalSize ?? start + items.count)
@@ -218,3 +221,4 @@ struct OneOrMany<Element: Decodable>: Decodable {
         }
     }
 }
+
