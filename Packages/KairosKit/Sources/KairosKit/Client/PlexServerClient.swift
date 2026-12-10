@@ -167,6 +167,7 @@ private struct ItemsContainer: Decodable {
         let title: String?
         let thumb: String?
         let originallyAvailableAt: String?
+        let addedAt: Double?
         let duration: Int?
         let userRating: Double?
         let leafCount: Int?
@@ -186,7 +187,7 @@ private struct ItemsContainer: Decodable {
                              pixelSize: size, duration: duration.map { TimeInterval($0) / 1000 },
                              // Plex rates out of 10; the photo apps treat a full rating as a favorite.
                              isFavorite: (userRating ?? 0) >= 10, childCount: leafCount ?? childCount,
-                             location: Geolocation?.first?.location)
+                             location: Geolocation?.first?.location, addedAt: addedAt.map(Date.init(timeIntervalSince1970:)))
         }
 
         private static let dateFormatter: DateFormatter = {

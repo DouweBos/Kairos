@@ -24,6 +24,8 @@ enum Theme {
     /// Behind a photo in the viewer: black in both appearances, like a lightbox.
     static let viewerBackground = Color(.viewerBackground)
     static let onPhoto = Color.white
+    /// Behind the title over a full-bleed grid, so it reads like Photos' header.
+    static let titleScrim = LinearGradient(colors: [background, background.opacity(0)], startPoint: .top, endPoint: .bottom)
     static let photoScrim = LinearGradient(colors: [.clear, viewerBackground.opacity(0.65)], startPoint: .center, endPoint: .bottom)
 
     static let selectionFill = accent.opacity(0.16)

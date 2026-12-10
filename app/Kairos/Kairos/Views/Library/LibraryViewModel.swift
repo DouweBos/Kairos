@@ -22,6 +22,34 @@ final class LibraryViewModel {
         }
     }
 
+    enum SortOrder: String, CaseIterable, Identifiable {
+        case added, captured
+        var id: Self { self }
+        var title: String { self == .added ? "Added" : "Captured" }
+        var systemImage: String { self == .added ? "clock" : "camera" }
+    }
+
+    enum Filter: String, CaseIterable, Identifiable {
+        case all, favorites, photos, videos
+        var id: Self { self }
+        var title: String {
+            switch self {
+            case .all: "All Items"
+            case .favorites: "Favorites"
+            case .photos: "Photos"
+            case .videos: "Videos"
+            }
+        }
+        var systemImage: String {
+            switch self {
+            case .all: "square.grid.3x3"
+            case .favorites: "heart"
+            case .photos: "photo"
+            case .videos: "video"
+            }
+        }
+    }
+
     private(set) var libraries: [PhotoLibrary] = []
     private(set) var selectedLibrary: PhotoLibrary?
     private(set) var items: [PhotoItem] = [] {
@@ -30,6 +58,14 @@ final class LibraryViewModel {
     private(set) var years: [PhotoGroup] = []
     private(set) var months: [PhotoGroup] = []
     private(set) var onThisDay: [PhotoItem] = []
+    /// What the grid shows, oldest first, after the sort and filter; also what the viewer swipes through.
+    private(set) var timeline: [PhotoItem] = []
+    private(set) var sortOrder: SortOrder = .captured
+    private(set) var filter: Filter = .all
+    /// Bumped when the Library tab is tapped again, to jump back to the newest photos.
+    private(set) var scrollToNewestRequest = 0
+    /// The dates on screen in All Photos, shown under the title.
+    private(set) var visibleDates: String?
     private(set) var isLoading = false
     private(set) var totalCount = 0
     private(set) var errorMessage: String?
@@ -47,7 +83,7 @@ final class LibraryViewModel {
     static let defaultColumns = 6
     #else
     static let columnRange = 1...9
-    static let defaultColumns = 4
+    static let defaultColumns = 5
     #endif
 
     init(client: any PlexServerClientProtocol) {
@@ -80,15 +116,36 @@ final class LibraryViewModel {
     /// Opens All Photos at the month a Months or Years card stands for.
     func reveal(_ date: Date) {
         scrollTarget = Calendar.current.dateInterval(of: .month, for: date)?.start
+        sortOrder = .captured
+        rebuildTimeline()
         scale = .all
     }
+
+    func setSortOrder(_ order: SortOrder) {
+        sortOrder = order
+        rebuildTimeline()
+    }
+
+    func setFilter(_ filter: Filter) {
+        self.filter = filter
+        rebuildTimeline()
+    }
+
+    func scrollToNewest() {
+        scale = .all
+        scrollToNewestRequest += 1
+    }
+
+    func setVisibleDates(_ text: String?) {
+        guard text != visibleDates else { return }
+        visibleDates = text
+    }
+
+    var hasVideos: Bool { items.contains { $0.kind == .clip } }
 
     func didReveal() {
         scrollTarget = nil
     }
-
-    /// Every photo in timeline order, which is what the viewer swipes through.
-    var timeline: [PhotoItem] { months.flatMap(\.items) }
 
     func setColumns(_ count: Int) {
         columnCount = min(max(count, Self.columnRange.lowerBound), Self.columnRange.upperBound)
@@ -148,5 +205,21 @@ final class LibraryViewModel {
         years = PhotoTimeline.group(photos, by: .years)
         months = PhotoTimeline.group(photos, by: .months)
         onThisDay = PhotoTimeline.onThisDay(photos)
+        rebuildTimeline()
+    }
+
+    private func rebuildTimeline() {
+        let shown = items.filter { item in
+            switch filter {
+            case .all: item.kind != .album
+            case .favorites: item.kind != .album && item.isFavorite
+            case .photos: item.kind == .photo
+            case .videos: item.kind == .clip
+            }
+        }
+        let date: (PhotoItem) -> Date = { item in
+            (self.sortOrder == .added ? item.addedAt : item.takenAt) ?? .distantPast
+        }
+        timeline = shown.sorted { date($0) < date($1) }
     }
 }
