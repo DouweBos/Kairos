@@ -14,13 +14,6 @@ struct LibraryView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.background)
             .overlay(alignment: .top) {
-                // The grid runs under the bar; a fade behind the title keeps it legible, as in Photos.
-                Theme.titleScrim
-                    .frame(height: 140)
-                    .ignoresSafeArea(edges: .top)
-                    .allowsHitTesting(false)
-            }
-            .overlay(alignment: .top) {
                 if let error = viewModel.errorMessage {
                     Banner(symbol: "exclamationmark.triangle.fill", message: error, tone: .negative,
                            onDismiss: viewModel.dismissError)
@@ -29,9 +22,6 @@ struct LibraryView: View {
             }
             .animation(.snappy(duration: 0.3), value: viewModel.scale)
             .photosHeader("Library", subtitle: viewModel.scale == .all ? viewModel.visibleDates : nil)
-            #if os(iOS)
-            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
-            #endif
             .toolbar {
                 ToolbarItem { LibraryOptionsMenu() }
                 #if os(macOS)

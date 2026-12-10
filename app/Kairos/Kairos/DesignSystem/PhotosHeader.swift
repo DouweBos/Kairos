@@ -24,18 +24,7 @@ struct PhotosHeader: ViewModifier {
                 }
                 .hidingSharedBackground()
             }
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if let subtitle {
-                    Text(subtitle)
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(1)
-                        .contentTransition(.numericText())
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, Theme.Spacing.sm)
-                }
-            }
+            .modifier(TopBar { subtitleLine })
         #else
         content
             .navigationTitle(title)
@@ -43,6 +32,39 @@ struct PhotosHeader: ViewModifier {
         #endif
     }
 }
+
+#if os(iOS)
+private extension PhotosHeader {
+    @ViewBuilder
+    var subtitleLine: some View {
+        if let subtitle {
+            Text(subtitle)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
+                .contentTransition(.numericText())
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.bottom, Theme.Spacing.sm)
+        }
+    }
+}
+
+/// On iOS 26 the bar's soft blur runs on under the subtitle, so title and dates share one blurred header as in Photos.
+private struct TopBar<Bar: View>: ViewModifier {
+    @ViewBuilder let bar: Bar
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content
+                .safeAreaBar(edge: .top, spacing: 0) { bar }
+                .scrollEdgeEffectStyle(.soft, for: .top)
+        } else {
+            content.safeAreaInset(edge: .top, spacing: 0) { bar }
+        }
+    }
+}
+#endif
 
 extension View {
     func photosHeader(_ title: String, subtitle: String? = nil) -> some View {

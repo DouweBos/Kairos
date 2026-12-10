@@ -28,7 +28,7 @@ struct AccountView: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .background(Theme.background)
-        .photosHeader("Account", subtitle: sync.statusLine)
+        .photosHeader("Account")
         .task { await sync.refresh() }
     }
 }

@@ -42,17 +42,35 @@ struct RootView: View {
             Tab(AppTab.account.title, systemImage: AppTab.account.systemImage, value: AppTab.account) {
                 content { AccountView() }
             }
-            Tab(value: AppTab.search, role: .search) {
+            Tab(AppTab.search.title, systemImage: AppTab.search.systemImage, value: AppTab.search, role: searchRole) {
                 content { SearchView() }
+                    .searchable(text: Binding(get: { session.searchQuery }, set: session.setSearchQuery), placement: searchPlacement, prompt: "Places, months, years")
             }
         }
+        #if os(macOS)
         .tabViewStyle(.sidebarAdaptable)
-        // On the TabView rather than the Search tab, so iOS 26 gives Search its own circle beside the tab bar.
-        .searchable(text: Binding(get: { session.searchQuery }, set: session.setSearchQuery), prompt: "Places, months, years")
+        #endif
         .environment(session.viewer)
         #if os(macOS)
         // The lightbox owns the whole window, title bar included.
         .toolbarVisibility(session.viewer.isPresented ? .hidden : .automatic, for: .windowToolbar)
+        #endif
+    }
+
+    /// iOS 27 only floats a `.prominent` tab beside the bar, which is where Photos keeps Search.
+    private var searchRole: TabRole {
+        #if os(iOS)
+        if #available(iOS 27, *) { return .prominent }
+        #endif
+        return .search
+    }
+
+    /// A prominent tab doesn't turn into a field, so on iOS the field stays pinned under the title.
+    private var searchPlacement: SearchFieldPlacement {
+        #if os(iOS)
+        .navigationBarDrawer(displayMode: .always)
+        #else
+        .automatic
         #endif
     }
 
