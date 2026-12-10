@@ -133,8 +133,11 @@ final class AppSession {
                                  connectHelper: { try await connectHelper($0, client) },
                                  suggestedHelperAddress: Self.helperAddress(for: server))
             phase = .ready
-            await sync?.refresh()
+            // The library mustn't wait on the camera-roll scan and helper check, so those run beside it.
+            let sync = self.sync
+            async let syncReady: Void = sync?.refresh() ?? ()
             await library?.refresh()
+            await syncReady
             if let index = LaunchOptions.openPhotoIndex, let library, library.items.indices.contains(index) {
                 viewer.present(library.items[index], in: library.items, client: client)
             }
