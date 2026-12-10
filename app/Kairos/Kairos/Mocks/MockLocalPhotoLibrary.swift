@@ -15,6 +15,9 @@ final class MockLocalPhotoLibrary: LocalPhotoLibraryProtocol {
     func thumbnail(for asset: LocalAsset, size: Int) async -> CGImage? { nil }
 
     func exportFile(for asset: LocalAsset) async throws -> URL {
-        FileManager.default.temporaryDirectory.appending(path: asset.filename)
+        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString).appending(path: asset.filename)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: url)
+        return url
     }
 }

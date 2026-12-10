@@ -58,8 +58,11 @@ struct SyncViewModelTests {
         let viewModel = SyncViewModel(serverID: MockData.server.id, localLibrary: MockLocalPhotoLibrary(),
                                       destination: destination, defaults: makeDefaults())
         await viewModel.syncNow()
-        #expect(destination.uploaded.count == 2)
-        #expect(viewModel.pending.count == MockData.localAssets.count - 2)
+        // Uploads run in parallel, so how many finish before the failure stops the run varies.
+        #expect(!destination.uploaded.contains { $0.id == MockData.localAssets[2].id })
+        #expect(viewModel.pending.contains { $0.id == MockData.localAssets[2].id })
+        #expect(destination.uploaded.count < MockData.localAssets.count)
+        #expect(viewModel.pending.count == MockData.localAssets.count - destination.uploaded.count)
         #expect(viewModel.errorMessage != nil)
     }
 

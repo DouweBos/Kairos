@@ -126,21 +126,52 @@ final class SyncViewModel {
         }
         let batch = pending
         var sent = 0
-        for (index, asset) in batch.enumerated() {
-            progress = (index, batch.count)
-            do {
-                let file = try await localLibrary.exportFile(for: asset)
-                try await destination.upload(asset, fileURL: file)
-                ledger.record(asset, on: serverID)
-                saveLedger()
-                sent += 1
-            } catch {
-                errorMessage = error.localizedDescription
-                break
+        progress = (0, batch.count)
+        await withTaskGroup(of: Result<LocalAsset, any Error>.self) { group in
+            var queue = batch[...]
+            func startNext() {
+                guard let asset = queue.popFirst() else { return }
+                group.addTask { @MainActor in
+                    do {
+                        try await self.upload(asset, to: destination)
+                        return .success(asset)
+                    } catch {
+                        return .failure(error)
+                    }
+                }
+            }
+            for _ in 0..<Self.parallelUploads { startNext() }
+            for await result in group {
+                switch result {
+                case .success(let asset):
+                    ledger.record(asset, on: serverID)
+                    sent += 1
+                    progress = (sent, batch.count)
+                    if sent.isMultiple(of: 25) { saveLedger() }
+                    startNext()
+                case .failure(let error):
+                    // One failure stops the run; what's in flight finishes or is cancelled, and the rest stays pending.
+                    if errorMessage == nil, !(error is CancellationError) { errorMessage = error.localizedDescription }
+                    queue.removeAll()
+                    group.cancelAll()
+                }
             }
         }
+        saveLedger()
         if sent > 0 { await destination.finishBatch() }
         await refresh()
+    }
+
+    private static let parallelUploads = 3
+
+    private func upload(_ asset: LocalAsset, to destination: any CameraUploadDestination) async throws {
+        let file = try await localLibrary.exportFile(for: asset)
+        defer {
+            try? FileManager.default.removeItem(at: file)
+            // Only the export's own folder; rmdir leaves anything non-empty alone.
+            rmdir(file.deletingLastPathComponent().path)
+        }
+        try await destination.upload(asset, fileURL: file)
     }
 
     func dismissError() {
