@@ -21,7 +21,7 @@ public enum PhotoTimeline {
         case years, months, days
     }
 
-    /// Newest group first, each group's items in the order given. Undated items gather at the end.
+    /// Oldest first, as Photos reads top to bottom, and oldest first within each group. Undated items gather at the start.
     public static func group(_ items: [PhotoItem], by scale: Scale, calendar: Calendar = .current) -> [PhotoGroup] {
         let component: Calendar.Component = switch scale {
         case .years: .year
@@ -35,7 +35,10 @@ public enum PhotoTimeline {
             if buckets[key] == nil { order.append(key) }
             buckets[key, default: []].append(item)
         }
-        return order.sorted(by: >).map { PhotoGroup(id: $0, items: buckets[$0] ?? []) }
+        return order.sorted().map { key in
+            let items = buckets[key] ?? []
+            return PhotoGroup(id: key, items: items.sorted { ($0.takenAt ?? .distantPast) < ($1.takenAt ?? .distantPast) })
+        }
     }
 
     /// Items taken on today's month and day in earlier years, for "On This Day".

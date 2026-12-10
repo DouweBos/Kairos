@@ -29,23 +29,32 @@ struct LibraryView: View {
             }
             .animation(.snappy(duration: 0.3), value: viewModel.scale)
             .navigationTitle(viewModel.selectedLibrary?.title ?? "Library")
+            #if os(iOS)
+            // Photos runs the grid under a clear bar with no title.
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            .toolbar(removing: .title)
+            #endif
             .toolbar {
-                ToolbarItem {
-                    Menu {
-                        Picker("Library", selection: Binding(get: { viewModel.selectedLibrary },
-                                                             set: { library in Task { if let library { await viewModel.select(library) } } })) {
-                            ForEach(viewModel.libraries) { Text($0.title).tag(Optional($0)) }
+                if viewModel.libraries.count > 1 {
+                    ToolbarItem {
+                        Menu {
+                            Picker("Library", selection: Binding(get: { viewModel.selectedLibrary },
+                                                                 set: { library in Task { if let library { await viewModel.select(library) } } })) {
+                                ForEach(viewModel.libraries) { Text($0.title).tag(Optional($0)) }
+                            }
+                        } label: {
+                            Label("Library", systemImage: "photo.stack")
                         }
-                    } label: {
-                        Label("Library", systemImage: "photo.stack")
                     }
-                    .disabled(viewModel.libraries.count < 2)
                 }
+                #if os(macOS)
                 ToolbarItem {
                     Button { Task { await viewModel.refresh() } } label: {
                         Label("Refresh", systemImage: "arrow.clockwise")
                     }
                 }
+                #endif
             }
     }
 

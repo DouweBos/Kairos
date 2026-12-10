@@ -87,6 +87,13 @@ final class LibraryViewModel {
         scrollTarget = nil
     }
 
+    /// Every photo in timeline order, which is what the viewer swipes through.
+    var timeline: [PhotoItem] { months.flatMap(\.items) }
+
+    func setColumns(_ count: Int) {
+        columnCount = min(max(count, Self.columnRange.lowerBound), Self.columnRange.upperBound)
+    }
+
     func zoomIn() {
         columnCount = max(Self.columnRange.lowerBound, columnCount - 1)
     }

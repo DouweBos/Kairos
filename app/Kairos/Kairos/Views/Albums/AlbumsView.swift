@@ -71,7 +71,7 @@ struct AlbumDetailView: View {
             PhotoGrid(items: items, columns: library.columnCount, thumbnailURL: { viewModel.thumbnailURL(for: $0) },
                       open: { viewer.present($0, in: items, client: viewModel.client) })
         }
-        .modifier(GridZoomGesture(zoomIn: library.zoomIn, zoomOut: library.zoomOut))
+        .modifier(GridZoomGesture(columns: library.columnCount, range: LibraryViewModel.columnRange) { columns, _ in library.setColumns(columns) })
         .overlay { if items.isEmpty { ProgressView() } }
         .background(Theme.background)
         .navigationTitle(album.title)

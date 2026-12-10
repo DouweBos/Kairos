@@ -24,6 +24,7 @@ struct YearsView: View {
             .padding(Theme.Spacing.lg)
             .padding(.bottom, 80)
         }
+        .defaultScrollAnchor(.bottom)
     }
 
     private func card(for year: PhotoGroup) -> some View {

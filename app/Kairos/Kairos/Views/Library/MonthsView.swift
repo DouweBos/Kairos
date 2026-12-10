@@ -32,6 +32,7 @@ struct MonthsView: View {
             .padding(Theme.Spacing.lg)
             .padding(.bottom, 80)
         }
+        .defaultScrollAnchor(.bottom)
     }
 
     private var onThisDay: some View {
