@@ -1,7 +1,7 @@
 // Views/Root/RootView.swift
 // Kairos
 //
-// Sign-in until a server is ready, then the tabs (a sidebar on Mac and iPad) with the viewer above them.
+// Sign-in until a server is ready, then Photos' tabs (a sidebar on Mac and iPad) with the viewer above them.
 
 import KairosKit
 import SwiftUI
@@ -32,16 +32,22 @@ struct RootView: View {
     }
 
     private var tabs: some View {
-        @Bindable var session = session
-        return TabView(selection: $session.selectedTab) {
-            ForEach(AppTab.allCases) { tab in
-                Tab(tab.title, systemImage: tab.systemImage, value: tab) {
-                    content(for: tab)
-                }
+        TabView(selection: Binding(get: { session.selectedTab }, set: session.selectTab)) {
+            Tab(AppTab.library.title, systemImage: AppTab.library.systemImage, value: AppTab.library) {
+                content { LibraryView() }
+            }
+            Tab(AppTab.collections.title, systemImage: AppTab.collections.systemImage, value: AppTab.collections) {
+                content { CollectionsView() }
+            }
+            Tab(value: AppTab.search, role: .search) {
+                content { SearchView() }
             }
         }
         .tabViewStyle(.sidebarAdaptable)
         .environment(session.viewer)
+        .sheet(isPresented: Binding(get: { session.isShowingAccount }, set: { if !$0 { session.hideAccount() } })) {
+            if let sync = session.sync { AccountView().environment(sync) }
+        }
         #if os(macOS)
         // The lightbox owns the whole window, title bar included.
         .toolbarVisibility(session.viewer.isPresented ? .hidden : .automatic, for: .windowToolbar)
@@ -49,20 +55,12 @@ struct RootView: View {
     }
 
     @ViewBuilder
-    private func content(for tab: AppTab) -> some View {
+    private func content(@ViewBuilder _ root: () -> some View) -> some View {
         if let library = session.library, let albums = session.albums, let sync = session.sync {
-            Group {
-                switch tab {
-                case .library: NavigationStack { LibraryView() }
-                case .albums: AlbumsView()
-                case .places: NavigationStack { PlacesView() }
-                case .sync: NavigationStack { SyncView() }
-                case .settings: NavigationStack { SettingsView() }
-                }
-            }
-            .environment(library)
-            .environment(albums)
-            .environment(sync)
+            NavigationStack { root() }
+                .environment(library)
+                .environment(albums)
+                .environment(sync)
         } else {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

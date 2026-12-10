@@ -24,7 +24,7 @@ A Plex Photos client for macOS, iPhone and iPad, built with SwiftUI. It browses 
 
 1. All colors come from `Theme` (asset catalog tokens, light and dark). No `Color.red`, `Color(red:)`, hex or platform colors in views. The one exception is `GeneratedArtwork`, the stand-in photo content.
 2. Content sits in cards (`.card()`, or `.panel()` for edge-to-edge lists) on `Theme.background`. Photo grids run edge to edge, the way Photos shows them.
-3. Chrome that floats over photos (scale picker, month headers, viewer bars, map chips) uses `.glassSurface(in:)`: Liquid Glass on macOS/iOS 26, a material before that.
+3. Chrome that floats over photos (viewer bars, map chips) uses `.glassSurface(in:)`: Liquid Glass on macOS/iOS 26, a material before that.
 4. SF Symbols only, no emoji.
 5. Reusable components live in `DesignSystem/` (tokens and primitives) or `Components/` (photo-specific), each with a `#Preview`. Check both before building a one-off.
 6. Load server images through `RemoteImage` / `ImagePipeline`, never `AsyncImage`, so thumbnails are cached and downsampled.
@@ -41,7 +41,7 @@ xcodebuild -project Kairos.xcodeproj -scheme Kairos -derivedDataPath build -dest
 
 For local builds without a paid account, append `CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=`.
 
-Dev launch flags: `-KairosMockServer YES` runs against an in-memory server with four years of fixture photos, albums and places (no plex.tv). `-KairosSignedOut YES` starts the mock at sign-in. `-KairosTab library|albums|places|sync|settings` picks the tab. `-KairosScale years|months|all` picks the library scale. `-KairosOpenPhoto <index>` opens the viewer on that timeline photo. `-KairosAction <KairosAction rawValue>` (e.g. `syncNow`) runs once signed in. `-KairosAppearance dark|light` forces an appearance.
+Dev launch flags: `-KairosMockServer YES` runs against an in-memory server with four years of fixture photos, albums and places (no plex.tv). `-KairosSignedOut YES` starts the mock at sign-in. `-KairosTab library|collections|search` picks the tab. `-KairosScale years|months|all` picks the library scale. `-KairosOpenPhoto <index>` opens the viewer on that timeline photo. `-KairosAction <KairosAction rawValue>` (e.g. `syncNow`) runs once signed in. `-KairosAppearance dark|light` forces an appearance.
 
 Never upload to, rate or delete from a real Plex server or photo library while testing. Use the mock server, and a scratch dir under `/tmp` for files.
 

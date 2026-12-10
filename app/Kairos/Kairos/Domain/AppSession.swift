@@ -26,7 +26,8 @@ final class AppSession {
     private(set) var albums: AlbumsViewModel?
     let viewer = PhotoViewerModel()
     private(set) var sync: SyncViewModel?
-    var selectedTab: AppTab = LaunchOptions.tab ?? .library
+    private(set) var selectedTab: AppTab = LaunchOptions.tab ?? .library
+    private(set) var isShowingAccount = false
 
     private let accountService: any PlexAccountServiceProtocol
     private let connect: (PlexServer) async throws -> any PlexServerClientProtocol
@@ -160,13 +161,26 @@ final class AppSession {
         errorMessage = nil
     }
 
+    /// Tapping the tab you're on jumps back, as in Photos: the Library to its newest photos.
+    func selectTab(_ tab: AppTab) {
+        if tab == selectedTab, tab == .library { library?.scrollToNewest() }
+        selectedTab = tab
+    }
+
+    func showAccount() {
+        isShowingAccount = true
+    }
+
+    func hideAccount() {
+        isShowingAccount = false
+    }
+
     func handle(_ action: KairosAction) async {
         switch action {
         case .refreshLibrary: await library?.refresh()
         case .zoomIn: library?.zoomIn()
         case .zoomOut: library?.zoomOut()
         case .syncNow:
-            selectedTab = .sync
             await sync?.syncNow()
         case .signOut: signOut()
         }

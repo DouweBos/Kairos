@@ -11,31 +11,27 @@ struct AlbumsView: View {
     private let columns = [GridItem(.adaptive(minimum: 170, maximum: 260), spacing: Theme.Spacing.lg)]
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-                    if let error = viewModel.errorMessage {
-                        Banner(symbol: "exclamationmark.triangle.fill", message: error, tone: .negative, onDismiss: viewModel.dismissError)
-                    }
-                    Text("My Albums").font(.cardTitle).foregroundStyle(Theme.textPrimary)
-                    LazyVGrid(columns: columns, alignment: .leading, spacing: Theme.Spacing.xl) {
-                        ForEach(viewModel.albums) { album in
-                            NavigationLink(value: album) { AlbumCard(album: album, url: viewModel.thumbnailURL(for: album, size: 600)) }
-                                .buttonStyle(PressableCardStyle())
-                        }
-                    }
-                    if viewModel.albums.isEmpty, !viewModel.isLoading {
-                        EmptyStateView(systemImage: "rectangle.stack", title: "No Albums",
-                                       subtitle: "Albums you make in Plex show up here.")
-                            .card()
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+                if let error = viewModel.errorMessage {
+                    Banner(symbol: "exclamationmark.triangle.fill", message: error, tone: .negative, onDismiss: viewModel.dismissError)
+                }
+                LazyVGrid(columns: columns, alignment: .leading, spacing: Theme.Spacing.xl) {
+                    ForEach(viewModel.albums) { album in
+                        NavigationLink(value: album) { AlbumCard(album: album, url: viewModel.thumbnailURL(for: album, size: 600)) }
+                            .buttonStyle(PressableCardStyle())
                     }
                 }
-                .padding(Theme.Spacing.lg)
+                if viewModel.albums.isEmpty, !viewModel.isLoading {
+                    EmptyStateView(systemImage: "rectangle.stack", title: "No Albums",
+                                   subtitle: "Albums you make in Plex show up here.")
+                        .card()
+                }
             }
-            .background(Theme.background)
-            .navigationTitle("Albums")
-            .navigationDestination(for: PhotoItem.self) { AlbumDetailView(album: $0) }
+            .padding(Theme.Spacing.lg)
         }
+        .background(Theme.background)
+        .navigationTitle("Albums")
         .task(id: library.selectedLibrary) { await viewModel.refresh(in: library.selectedLibrary) }
     }
 }

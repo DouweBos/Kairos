@@ -53,6 +53,14 @@ final class SyncViewModel {
 
     var canUpload: Bool { destination != nil }
 
+    /// One line for under the Collections title, like Photos' iCloud status.
+    var statusLine: String? {
+        if isSyncing, let progress { return "Backing Up \(progress.done.formatted()) of \(progress.total.formatted())\u{2026}" }
+        guard canUpload, isAuthorized else { return nil }
+        if pending.isEmpty { return uploadedCount == 0 ? nil : "Backed Up" }
+        return "\(pending.count.formatted()) Waiting to Back Up"
+    }
+
     /// Share of the camera roll already on the server.
     var backedUpFraction: Double {
         let total = uploadedCount + pending.count
