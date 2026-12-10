@@ -149,9 +149,12 @@ private struct SectionsContainer: Decodable {
     let MediaContainer: Container
 }
 
-private struct ItemsContainer: Decodable {
+struct ItemsContainer: Decodable {
     struct Media: Decodable {
-        struct Part: Decodable { let key: String? }
+        struct Part: Decodable {
+            let key: String?
+            let orientation: Int?
+        }
         let width: Int?
         let height: Int?
         let Part: [Part]?
@@ -189,16 +192,35 @@ private struct ItemsContainer: Decodable {
         var item: PhotoItem? {
             guard let kind = PhotoItem.Kind(rawValue: type == "photoalbum" ? "album" : type) else { return nil }
             let media = Media?.first
+            let part = media?.Part?.first
+            // Plex gives the stored pixels; EXIF orientations 5–8 turn them a quarter, as the transcoder does.
+            let turned = (5...8).contains(part?.orientation ?? 1)
             let size = media.flatMap { media in
-                media.width.flatMap { width in media.height.map { PixelSize(width: width, height: $0) } }
+                media.width.flatMap { width in
+                    media.height.map { turned ? PixelSize(width: $0, height: width) : PixelSize(width: width, height: $0) }
+                }
             }
+            let taken = Self.takenAt(day: originallyAvailableAt, partKey: part?.key)
             return PhotoItem(id: ratingKey, kind: kind, title: title ?? "", thumb: thumb,
-                             original: kind == .photo ? media?.Part?.first?.key : nil,
-                             takenAt: originallyAvailableAt.flatMap(Self.dateFormatter.date(from:)),
+                             original: kind == .photo ? part?.key : nil,
+                             takenAt: taken?.date,
                              pixelSize: size, duration: duration.map { TimeInterval($0) / 1000 },
                              // Plex rates out of 10; the photo apps treat a full rating as a favorite.
                              isFavorite: (userRating ?? 0) >= 10, childCount: leafCount ?? childCount,
-                             location: Geolocation?.first?.location, addedAt: addedAt.map(Date.init(timeIntervalSince1970:)))
+                             location: Geolocation?.first?.location, addedAt: addedAt.map(Date.init(timeIntervalSince1970:)),
+                             takenAtHasTime: taken?.hasTime ?? false)
+        }
+
+        /// Plex only keeps the capture day. Part keys embed the file's modification time
+        /// (`/library/parts/<id>/<mtime>/file.jpg`), which Kairos sets to the capture time, so it's used when it falls on that day.
+        static func takenAt(day: String?, partKey: String?) -> (date: Date, hasTime: Bool)? {
+            guard let day, let date = dateFormatter.date(from: day) else { return nil }
+            let components = partKey?.split(separator: "/") ?? []
+            if components.count >= 4, components[1] == "parts", let seconds = TimeInterval(components[3]) {
+                let modified = Date(timeIntervalSince1970: seconds)
+                if dateFormatter.string(from: modified) == day { return (modified, true) }
+            }
+            return (date, false)
         }
 
         private static let dateFormatter: DateFormatter = {

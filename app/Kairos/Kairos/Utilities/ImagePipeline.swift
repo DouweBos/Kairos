@@ -5,6 +5,7 @@
 
 import Foundation
 import ImageIO
+import Synchronization
 
 nonisolated final class ImagePipeline: Sendable {
     static let shared = ImagePipeline()
@@ -31,8 +32,27 @@ nonisolated final class ImagePipeline: Sendable {
         cache.object(forKey: url as NSURL)?.image
     }
 
-    nonisolated func image(for url: URL, maxPixelSize: Int) async throws -> CGImage {
+    /// Prefetches share their download with a view that asks for the same image meanwhile.
+    private let prefetches = Mutex<[URL: Task<CGImage, any Error>]>([:])
+
+    nonisolated func prefetch(_ url: URL, maxPixelSize: Int) {
+        guard cached(url) == nil else { return }
+        prefetches.withLock { tasks in
+            guard tasks[url] == nil else { return }
+            tasks[url] = Task {
+                defer { self.prefetches.withLock { $0[url] = nil } }
+                return try await self.load(url, maxPixelSize: maxPixelSize)
+            }
+        }
+    }
+
+    @concurrent nonisolated func image(for url: URL, maxPixelSize: Int) async throws -> CGImage {
         if let image = cached(url) { return image }
+        if let prefetch = prefetches.withLock({ $0[url] }) { return try await prefetch.value }
+        return try await load(url, maxPixelSize: maxPixelSize)
+    }
+
+    @concurrent nonisolated private func load(_ url: URL, maxPixelSize: Int) async throws -> CGImage {
         let (data, _) = try await session.data(from: url)
         try Task.checkCancellation()
         guard let image = Self.downsample(data, maxPixelSize: maxPixelSize) else { throw URLError(.cannotDecodeContentData) }

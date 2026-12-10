@@ -83,9 +83,11 @@ struct PhotoViewer: View {
                 VStack(spacing: 1) {
                     if let date = item.takenAt {
                         Text(date, format: .dateTime.day().month(.wide).year()).font(.system(size: 14, weight: .semibold))
-                        Text(item.location?.place ?? date.formatted(date: .omitted, time: .shortened))
-                            .font(.system(size: 12))
-                            .opacity(0.8)
+                        if let detail = item.location?.place ?? (item.takenAtHasTime ? date.formatted(date: .omitted, time: .shortened) : nil) {
+                            Text(detail)
+                                .font(.system(size: 12))
+                                .opacity(0.8)
+                        }
                     }
                 }
                 .foregroundStyle(Theme.onPhoto)
@@ -116,6 +118,7 @@ struct PhotoViewer: View {
             }
             Filmstrip(items: model.items, currentID: model.currentID, thumbnailURL: model.thumbnailURL(for:), select: model.show)
                 .padding(.vertical, 4)
+                .clipShape(Capsule())
                 .glassSurface(in: Capsule())
                 .frame(maxWidth: 720)
                 .padding(.horizontal, Theme.Spacing.md)

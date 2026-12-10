@@ -31,6 +31,8 @@ public struct PhotoItem: Sendable, Hashable, Identifiable {
     /// Server-relative path of the original file, for photos.
     public let original: String?
     public let takenAt: Date?
+    /// False when only the day is known, so the time of `takenAt` is meaningless.
+    public let takenAtHasTime: Bool
     /// When the server first saw it, for sorting by recently added.
     public let addedAt: Date?
     public let pixelSize: PixelSize?
@@ -42,13 +44,14 @@ public struct PhotoItem: Sendable, Hashable, Identifiable {
 
     public init(id: String, kind: Kind, title: String, thumb: String?, original: String? = nil, takenAt: Date?,
                 pixelSize: PixelSize? = nil, duration: TimeInterval? = nil, isFavorite: Bool = false, childCount: Int? = nil,
-                location: PhotoLocation? = nil, addedAt: Date? = nil) {
+                location: PhotoLocation? = nil, addedAt: Date? = nil, takenAtHasTime: Bool = true) {
         self.id = id
         self.kind = kind
         self.title = title
         self.thumb = thumb
         self.original = original
         self.takenAt = takenAt
+        self.takenAtHasTime = takenAtHasTime
         self.addedAt = addedAt
         self.pixelSize = pixelSize
         self.duration = duration

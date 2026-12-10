@@ -102,4 +102,26 @@ struct PlexClientTests {
         #expect(transport.requests.last?.url?.query == "path=/data/photos/Kairos")
         #expect(try await client.scan(path: "/data/photography") == false)
     }
+
+    @Test func captureTimeComesFromThePartWhenItMatchesTheDay() throws {
+        let modified = try #require(Calendar.current.date(from: DateComponents(year: 2015, month: 9, day: 23, hour: 23, minute: 34)))
+        let key = "/library/parts/83146/\(Int(modified.timeIntervalSince1970))/file.jpg"
+        let timed = try #require(ItemsContainer.Metadata.takenAt(day: "2015-09-23", partKey: key))
+        #expect(timed.hasTime && timed.date == modified)
+        let dayOnly = try #require(ItemsContainer.Metadata.takenAt(day: "2015-09-22", partKey: key))
+        #expect(!dayOnly.hasTime)
+    }
+
+    @Test func quarterTurnedPhotosSwapTheirSize() async throws {
+        let transport = StubTransport()
+        transport.responses["/library/sections/3/all"] = (200, """
+        {"MediaContainer": {"Metadata": [{"ratingKey": "1", "type": "photo", "originallyAvailableAt": "2015-07-31",
+          "Media": [{"width": 3264, "height": 2448, "Part": [{"key": "/library/parts/1/0/file.jpg", "orientation": 6}]}]}]}}
+        """)
+        let client = PlexServerClient(server: MockData.server, connection: MockData.server.connections[0], client: info,
+                                      transport: transport)
+        let item = try #require(try await client.items(in: PhotoLibrary(id: "3", title: "Photos"), start: 0, size: 1).items.first)
+        #expect(item.pixelSize == PixelSize(width: 2448, height: 3264))
+        #expect(!item.takenAtHasTime)
+    }
 }

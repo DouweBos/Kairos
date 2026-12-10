@@ -16,6 +16,8 @@ final class PhotoViewerModel {
     private(set) var isZoomed = false
     @ObservationIgnored private var client: (any PlexServerClientProtocol)?
 
+    static let imagePixelSize = 2560
+
     var isPresented: Bool { currentID != nil }
     var current: PhotoItem? { items.first { $0.id == currentID } }
     var index: Int? { items.firstIndex { $0.id == currentID } }
@@ -26,12 +28,24 @@ final class PhotoViewerModel {
         showsInfo = false
         isZoomed = false
         currentID = item.id
+        prefetchNeighbors()
     }
 
     func show(_ id: PhotoItem.ID?) {
         guard let id, id != currentID else { return }
         isZoomed = false
         currentID = id
+        prefetchNeighbors()
+    }
+
+    /// Loads the photos either side so swiping lands on a finished image, as in Photos.
+    private func prefetchNeighbors() {
+        guard let index else { return }
+        for offset in [1, -1, 2] where items.indices.contains(index + offset) {
+            if let url = imageURL(for: items[index + offset]) {
+                ImagePipeline.shared.prefetch(url, maxPixelSize: Self.imagePixelSize)
+            }
+        }
     }
 
     func step(_ offset: Int) {
@@ -53,7 +67,7 @@ final class PhotoViewerModel {
     }
 
     func imageURL(for item: PhotoItem) -> URL? {
-        client?.imageURL(for: item, maxPixelSize: 2560)
+        client?.imageURL(for: item, maxPixelSize: Self.imagePixelSize)
     }
 
     func thumbnailURL(for item: PhotoItem) -> URL? {
