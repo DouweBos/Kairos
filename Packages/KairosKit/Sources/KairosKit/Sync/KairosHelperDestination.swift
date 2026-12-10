@@ -62,14 +62,11 @@ public struct KairosHelperDestination: CameraUploadDestination {
         let state = try await transport.json(AssetState.self, url: assetURL(key), headers: headers)
         if state.state == "complete" { return }
 
-        let handle = try FileHandle(forReadingFrom: fileURL)
-        defer { try? handle.close() }
-        let length = Int64(try handle.seekToEnd())
+        let length = Int64(try fileURL.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0)
         var offset = state.offset
         while offset < length {
             try Task.checkCancellation()
-            try handle.seek(toOffset: UInt64(offset))
-            let chunk = try handle.read(upToCount: chunkSize) ?? Data()
+            let chunk = try await Self.readChunk(of: fileURL, at: offset, count: chunkSize)
             let response = try await put(chunk, key: key, offset: offset, length: length, asset: asset, filename: fileURL.lastPathComponent)
             if response.state == "complete" { return }
             offset = response.offset
@@ -79,6 +76,13 @@ public struct KairosHelperDestination: CameraUploadDestination {
     public func finishBatch() async {
         guard let plexPath = info.plexPath, let server else { return }
         _ = try? await server.scan(path: plexPath)
+    }
+
+    @concurrent private nonisolated static func readChunk(of url: URL, at offset: Int64, count: Int) async throws -> Data {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        try handle.seek(toOffset: UInt64(offset))
+        return try handle.read(upToCount: count) ?? Data()
     }
 
     private struct HelperRefusal: Decodable { let error: String }

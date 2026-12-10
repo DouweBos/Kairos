@@ -20,7 +20,16 @@ final class PhotoKitLibrary: LocalPhotoLibraryProtocol {
         return status == .authorized || status == .limited
     }
 
+    /// Cloud identifier lookups are the slow part of a scan, so each asset's is looked up once.
+    private var cloudIDs: [String: String] = [:]
+
     func assets() async -> [LocalAsset] {
+        let (assets, cloudIDs) = await Self.scan(knownCloudIDs: cloudIDs)
+        self.cloudIDs = cloudIDs
+        return assets
+    }
+
+    @concurrent private nonisolated static func scan(knownCloudIDs: [String: String]) async -> ([LocalAsset], [String: String]) {
         let options = PHFetchOptions()
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
         let result = PHAsset.fetchAssets(with: options)
@@ -33,12 +42,18 @@ final class PhotoKitLibrary: LocalPhotoLibraryProtocol {
                                      filename: asset.localIdentifier, createdAt: asset.creationDate))
         }
         // Cloud identifiers match across devices on one iCloud library, so the helper stores each photo once.
-        let mappings = PHPhotoLibrary.shared().cloudIdentifierMappings(forLocalIdentifiers: assets.map(\.id))
-        return assets.map { asset in
-            guard case .success(let cloud) = mappings[asset.id] else { return asset }
-            return LocalAsset(id: asset.id, kind: asset.kind, filename: asset.filename, createdAt: asset.createdAt,
-                              cloudID: cloud.stringValue)
+        var cloudIDs = knownCloudIDs
+        let unknown = assets.map(\.id).filter { cloudIDs[$0] == nil }
+        if !unknown.isEmpty {
+            for (id, result) in PHPhotoLibrary.shared().cloudIdentifierMappings(forLocalIdentifiers: unknown) {
+                if case .success(let cloud) = result { cloudIDs[id] = cloud.stringValue }
+            }
         }
+        let withCloudIDs = assets.map { asset in
+            guard let cloud = cloudIDs[asset.id] else { return asset }
+            return LocalAsset(id: asset.id, kind: asset.kind, filename: asset.filename, createdAt: asset.createdAt, cloudID: cloud)
+        }
+        return (withCloudIDs, cloudIDs)
     }
 
     func thumbnail(for asset: LocalAsset, size: Int) async -> CGImage? {
@@ -69,6 +84,10 @@ final class PhotoKitLibrary: LocalPhotoLibraryProtocol {
         options.isNetworkAccessAllowed = true
         try await PHAssetResourceManager.default().writeData(for: resource, toFile: url, options: options)
         guard PlexCompatibleImage.needsConversion(url) else { return url }
+        return try await Self.convertToJPEG(url)
+    }
+
+    @concurrent private nonisolated static func convertToJPEG(_ url: URL) async throws -> URL {
         let jpeg = try PlexCompatibleImage.jpeg(from: url)
         try? FileManager.default.removeItem(at: url)
         return jpeg

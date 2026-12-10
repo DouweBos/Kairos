@@ -6,7 +6,7 @@ import ImageIO
 import UniformTypeIdentifiers
 
 /// Plex Media Server can't read HEIC/HEIF, so those are re-encoded as JPEG before upload.
-public enum PlexCompatibleImage {
+nonisolated public enum PlexCompatibleImage {
     public static func needsConversion(_ url: URL) -> Bool {
         guard let type = UTType(filenameExtension: url.pathExtension) else { return false }
         return type.conforms(to: .heic) || type.conforms(to: .heif)
